@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --tl-navy-950: #080f1d;
+  --tl-navy-800: #10243c;
+  --tl-cyan: #21c5e8;
+  --tl-violet: #8066e8;
+  --tl-cloud: #f5f7fb;
+  --tl-green: #20b889;
+  --tl-amber: #e8a33c;
+  --tl-red: #e45865;
+}
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--tl-navy-950);
+    color: var(--tl-cloud);
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tl-cyan);
+    outline-offset: 2px;
+  }
+}
+
+.forensic-grid {
+  background-image:
+    linear-gradient(to right, rgba(33, 197, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(33, 197, 232, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.glass-surface {
+  background: rgba(16, 36, 60, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.report-light-surface {
+  background-color: #f5f7fb;
+  color: #080f1d;
+}
