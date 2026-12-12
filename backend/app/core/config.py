@@ -26,6 +26,10 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"],
         validation_alias="TRUTHLENS_CORS_ORIGINS",
     )
+    cors_origin_regex: str | None = Field(
+        default=None,
+        validation_alias="TRUTHLENS_CORS_ORIGIN_REGEX",
+    )
     rate_limit_per_minute: int = Field(
         default=60,
         ge=1,
@@ -80,8 +84,8 @@ class Settings(BaseSettings):
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
-        return value
+            return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+        return [str(origin).strip().rstrip("/") for origin in value if str(origin).strip()]
 
     @property
     def supabase_public_key(self) -> str:

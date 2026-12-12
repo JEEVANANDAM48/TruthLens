@@ -1,0 +1,15 @@
+# Lightweight Render production dependencies (uses Hugging Face Inference API for media models
+# so free-tier 512 MB instances avoid installing multi-GB PyTorch/CUDA weights).
+fastapi==0.141.1
+uvicorn[standard]==0.51.0
+pydantic==2.13.4
+pydantic-settings==2.15.0
+httpx==0.28.1
+PyJWT[crypto]==2.10.1
+python-multipart==0.0.20
+pillow>=11.0.0
+opencv-python-headless>=4.10.0
+imageio-ffmpeg>=0.5.1
+soundfile>=0.13.0
+scipy>=1.14.0
+numpy>=2.0.0

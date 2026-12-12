@@ -8,10 +8,10 @@ import type {
   TrustReport,
 } from '../types/truthlens';
 
-const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://127.0.0.1:8000').replace(
-  /\/+$/,
-  '',
-);
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
+
+export const isApiConfigured = Boolean(API_BASE);
 
 export class ApiError extends Error {
   status: number;
@@ -29,6 +29,12 @@ async function requestJson<T>(
   options: RequestInit = {},
   accessToken?: string | null,
 ): Promise<T> {
+  if (!API_BASE) {
+    throw new ApiError(
+      'Backend API URL (VITE_API_BASE_URL) is not configured for this build.',
+      503,
+    );
+  }
   const headers = new Headers(options.headers);
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
@@ -118,6 +124,15 @@ export const truthlensApi = {
     | { kind: 'job'; data: AsyncJobSubmission }
   > =>
     new Promise((resolve, reject) => {
+      if (!API_BASE) {
+        reject(
+          new ApiError(
+            'Backend API URL (VITE_API_BASE_URL) is not configured for this build.',
+            503,
+          ),
+        );
+        return;
+      }
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${API_BASE}/api/v1/analyze/${category}`);
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);

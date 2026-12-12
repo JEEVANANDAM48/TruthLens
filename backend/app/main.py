@@ -24,6 +24,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        allow_origin_regex=settings.cors_origin_regex or None,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
@@ -46,6 +47,15 @@ def create_app() -> FastAPI:
                 "detail": "An unexpected internal error occurred.",
             },
         )
+
+    @app.get("/", include_in_schema=False)
+    async def root_status() -> dict[str, str]:
+        return {
+            "service": settings.app_name,
+            "version": settings.app_version,
+            "health": "/api/v1/health",
+            "docs": "/docs",
+        }
 
     app.include_router(api_router)
     return app

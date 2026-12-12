@@ -4,13 +4,15 @@ services:
     runtime: python
     rootDir: backend
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install --no-cache-dir -r requirements-render.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v1/health
     envVars:
       - key: TRUTHLENS_ENV
         value: production
       - key: TRUTHLENS_CORS_ORIGINS
+        sync: false
+      - key: TRUTHLENS_CORS_ORIGIN_REGEX
         sync: false
       - key: SUPABASE_URL
         sync: false
@@ -22,3 +24,7 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: truthlens-uploads
+      - key: TRUTHLENS_INFERENCE_MODE
+        value: huggingface_api
+      - key: HF_API_TOKEN
+        sync: false

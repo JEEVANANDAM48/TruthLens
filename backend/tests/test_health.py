@@ -1,6 +1,19 @@
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.main import app
+
+
+def test_root_status_endpoint() -> None:
+    client = TestClient(app)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert resp.json()["health"] == "/api/v1/health"
+
+
+def test_cors_origins_strips_trailing_slashes() -> None:
+    s = Settings(TRUTHLENS_CORS_ORIGINS="https://truthlens.vercel.app/, http://localhost:5173/")
+    assert s.cors_origins == ["https://truthlens.vercel.app", "http://localhost:5173"]
 
 
 def test_health_endpoint_reports_all_five_active_engines() -> None:
