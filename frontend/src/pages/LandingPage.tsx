@@ -178,7 +178,7 @@ export function LandingPage() {
           className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-[#21C5E8]/10 blur-3xl"
           aria-hidden="true"
         />
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-22">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <Badge className="border-[#21C5E8]/35 bg-[#21C5E8]/10 text-[#21C5E8]">

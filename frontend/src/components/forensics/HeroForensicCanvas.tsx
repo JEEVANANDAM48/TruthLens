@@ -228,15 +228,15 @@ export function HeroForensicCanvas() {
         {/* Separated Risk vs Confidence Metrics */}
         <div className="flex flex-col justify-between gap-3 md:col-span-2">
           <div className="rounded-xl border border-slate-500/20 bg-[#080F1D]/90 p-3.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-400">Classification</span>
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                  'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
                   current.riskTone,
                 )}
               >
-                <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {current.riskLabel}
               </span>
             </div>
