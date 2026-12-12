@@ -129,8 +129,8 @@ export function AuthPage() {
               <div>
                 <p className="font-medium">Supabase not configured in frontend/.env</p>
                 <p className="mt-0.5 text-[#78350F]">
-                  Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to
-                  sign in, or open the{' '}
+                  Add <code>VITE_SUPABASE_URL</code> and{' '}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to sign in, or open the{' '}
                   <Link to="/app/dashboard" className="underline text-[#2563EB]">
                     dashboard preview
                   </Link>

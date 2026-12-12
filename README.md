@@ -140,8 +140,8 @@ Copy-Item extension\.env.example extension\.env
 ```
 
 Key variables:
-- `backend/.env`: `TRUTHLENS_ENV`, `TRUTHLENS_CORS_ORIGINS`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`
-- `frontend/.env`: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- `backend/.env`: `TRUTHLENS_ENV`, `TRUTHLENS_CORS_ORIGINS`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`
+- `frontend/.env`: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 > **Security Rule:** Never place `SUPABASE_SERVICE_ROLE_KEY` in `frontend/.env` or `extension/.env`.
 

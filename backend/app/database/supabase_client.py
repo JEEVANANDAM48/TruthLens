@@ -10,6 +10,7 @@ class SupabaseServiceClient:
 
     def __init__(self, settings: Settings) -> None:
         self._url = settings.supabase_url.rstrip("/")
+        self._public_key = settings.supabase_public_key
         self._service_key = settings.supabase_service_role_key
         self._bucket = settings.supabase_storage_bucket
 
@@ -28,11 +29,12 @@ class SupabaseServiceClient:
         """Verify Supabase REST endpoint reachability without exposing credentials."""
         if not self._url:
             return False, "not_configured"
+        api_key = self._service_key or self._public_key
         try:
             async with httpx.AsyncClient(timeout=4.0) as client:
                 response = await client.get(
                     f"{self._url}/auth/v1/health",
-                    headers={"apikey": self._service_key} if self._service_key else {},
+                    headers={"apikey": api_key} if api_key else {},
                 )
             if response.status_code < 500:
                 return True, "reachable"

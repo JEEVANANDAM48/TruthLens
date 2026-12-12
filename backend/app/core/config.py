@@ -35,6 +35,10 @@ class Settings(BaseSettings):
 
     # Supabase integration
     supabase_url: str = Field(default="", validation_alias="SUPABASE_URL")
+    supabase_publishable_key: str = Field(
+        default="",
+        validation_alias="SUPABASE_PUBLISHABLE_KEY",
+    )
     supabase_anon_key: str = Field(default="", validation_alias="SUPABASE_ANON_KEY")
     supabase_service_role_key: str = Field(
         default="",
@@ -59,8 +63,12 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def supabase_public_key(self) -> str:
+        return self.supabase_publishable_key or self.supabase_anon_key
+
+    @property
     def supabase_configured(self) -> bool:
-        return bool(self.supabase_url and self.supabase_anon_key)
+        return bool(self.supabase_url and (self.supabase_public_key or self.supabase_jwt_secret))
 
     @property
     def supabase_admin_configured(self) -> bool:
