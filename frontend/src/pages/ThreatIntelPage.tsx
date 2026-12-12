@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, Radio } from 'lucide-react';
+import { AlertTriangle, BookOpen, ShieldCheck } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 
@@ -14,7 +14,7 @@ const GUIDES = [
   {
     title: 'Voice & impersonation scams',
     indicators: [
-      'Urgent requests for wire transfers or verification codes',
+      'Urgent requests for wire transfers, gift cards, or OTP codes',
       'Pressure not to hang up or check with anyone else',
     ],
     tip: 'Call the person or organization back on a known, trusted phone number.',
@@ -50,10 +50,11 @@ export function ThreatIntelPage() {
       <Card variant="subtle" className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-2 font-medium text-[#172033]">
-            <Radio className="h-4 w-4 text-[#0EA5A4]" aria-hidden="true" />
-            Live threat feeds connect in Phase 2 — no simulated threat counters are shown here.
+            <ShieldCheck className="h-4 w-4 text-[#0EA5A4]" aria-hidden="true" />
+            Message scam &amp; URL structural checks are active in New Analysis. External commercial
+            threat feeds are not configured in this environment.
           </span>
-          <span className="font-mono text-[#64748B]">Feed: Planned</span>
+          <span className="font-mono text-[#64748B]">Reference Only</span>
         </div>
       </Card>
 

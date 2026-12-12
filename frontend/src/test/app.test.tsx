@@ -52,7 +52,7 @@ describe('TruthLens Light Redesign', () => {
     expect(screen.getByRole('heading', { name: /New Analysis/i })).toBeInTheDocument();
     expect(screen.getByText(/Choose what you want to check\./i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Message/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Message$/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Analyze$/i }));
     expect(screen.getByText(/Please paste at least 10 characters/i)).toBeInTheDocument();
 
@@ -64,6 +64,9 @@ describe('TruthLens Light Redesign', () => {
     expect(
       screen.getByText(/Only http:\/\/ and https:\/\/ addresses are supported/i),
     ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Image/i }));
+    expect(screen.getByText(/Detection unavailable/i)).toBeInTheDocument();
   });
 
   it('keeps technical details collapsed by default on reports and reveals Model confidence when expanded', () => {

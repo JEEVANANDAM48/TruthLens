@@ -37,6 +37,7 @@ class EngineResultSchema(BaseModel):
 
 class TrustReportSchema(BaseModel):
     scan_id: str
+    title: str
     category: ScanCategory
     status: ScanStatus
     risk_level: RiskLevel
@@ -51,3 +52,5 @@ class TrustReportSchema(BaseModel):
     evidence_items: list[EvidenceItemSchema]
     fusion_version: str
     generated_at: datetime
+    persisted: bool = False
+    persistence_note: str | None = None

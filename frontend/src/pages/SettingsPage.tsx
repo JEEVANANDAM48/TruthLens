@@ -1,22 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { truthlensApi } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 
 export function SettingsPage() {
-  const { user, supabaseConfigured } = useAuth();
+  const { user, session, supabaseConfigured } = useAuth();
   const [retentionDays, setRetentionDays] = useState<number>(90);
   const [notifyHighRisk, setNotifyHighRisk] = useState(true);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [confirmDeletion, setConfirmDeletion] = useState(false);
 
-  const handleSave = () => {
-    setSavedNotice(
-      user
-        ? `Settings updated (retention: ${retentionDays} days).`
-        : `Preview preferences updated (retention: ${retentionDays} days). Sign in to sync.`,
-    );
+  const profileQuery = useQuery({
+    queryKey: ['user-profile', user?.id ?? 'anon'],
+    queryFn: () => truthlensApi.getProfile(session!.access_token),
+    enabled: Boolean(session?.access_token),
+    retry: 0,
+  });
+
+  useEffect(() => {
+    if (profileQuery.data) {
+      setRetentionDays(profileQuery.data.retention_days ?? 90);
+      setNotifyHighRisk(Boolean(profileQuery.data.notify_high_risk));
+    }
+  }, [profileQuery.data]);
+
+  const handleSave = async () => {
+    setSavedNotice(null);
+    setErrorNotice(null);
+
+    if (!session?.access_token) {
+      setSavedNotice(`Local preview updated (retention: ${retentionDays} days). Sign in to sync.`);
+      return;
+    }
+
+    try {
+      await truthlensApi.updateProfile(
+        {
+          retention_days: retentionDays,
+          notify_high_risk: notifyHighRisk,
+          notify_weekly_digest: false,
+        },
+        session.access_token,
+      );
+      setSavedNotice(`Preferences saved to Supabase (retention: ${retentionDays} days).`);
+    } catch (err) {
+      setErrorNotice(
+        err instanceof Error
+          ? err.message
+          : 'Could not persist preferences (ensure backend service role key is set).',
+      );
+    }
   };
 
   return (
@@ -35,6 +72,15 @@ export function SettingsPage() {
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{savedNotice}</span>
+        </div>
+      ) : null}
+
+      {errorNotice ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#DC2626]/25 bg-[#DC2626]/5 p-3 text-xs text-[#B91C1C]"
+        >
+          {errorNotice}
         </div>
       ) : null}
 
@@ -76,7 +122,7 @@ export function SettingsPage() {
         </div>
 
         <label className="flex items-center justify-between gap-4 text-sm text-[#172033]">
-          <span>Notify when an async scan flags High or Critical risk</span>
+          <span>Notify when an investigation flags High or Critical risk</span>
           <input
             type="checkbox"
             checked={notifyHighRisk}
@@ -95,7 +141,7 @@ export function SettingsPage() {
       <Card className="p-5 space-y-3">
         <h2 className="text-sm font-semibold text-[#DC2626]">Delete account</h2>
         <p className="text-xs text-[#64748B]">
-          Permanently removes your profile, scan history, and uploaded files.
+          Removes your profile, scan history, and uploaded file metadata via cascading deletion.
         </p>
         {!confirmDeletion ? (
           <Button variant="danger" size="sm" onClick={() => setConfirmDeletion(true)}>
@@ -103,7 +149,9 @@ export function SettingsPage() {
           </Button>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DC2626]/25 bg-[#DC2626]/5 p-3 text-xs text-[#991B1B]">
-            <span>Requires an active Supabase session (available in Phase 2).</span>
+            <span>
+              Delete your account directly via your Supabase Auth administrator or contact support.
+            </span>
             <Button variant="secondary" size="sm" onClick={() => setConfirmDeletion(false)}>
               Cancel
             </Button>

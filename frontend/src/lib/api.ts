@@ -1,4 +1,10 @@
-import type { EngineCapability, HealthStatus } from '../types/truthlens';
+import type {
+  EngineCapability,
+  HealthStatus,
+  ProfilePreferences,
+  ScanHistoryItem,
+  TrustReport,
+} from '../types/truthlens';
 
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://127.0.0.1:8000').replace(
   /\/+$/,
@@ -65,13 +71,25 @@ export const truthlensApi = {
   getHealth: () => requestJson<HealthStatus>('/api/v1/health'),
   getEngines: () => requestJson<EngineCapability[]>('/api/v1/engines'),
   getHistory: (token: string) =>
-    requestJson<{ items: unknown[]; count: number; supabase_configured: boolean }>(
+    requestJson<{ items: ScanHistoryItem[]; count: number; supabase_admin_configured: boolean }>(
       '/api/v1/history',
       { method: 'GET' },
       token,
     ),
+  deleteHistoryItem: (scanId: string, token: string) =>
+    requestJson<{ deleted: boolean; scan_id: string }>(
+      `/api/v1/history/${encodeURIComponent(scanId)}`,
+      { method: 'DELETE' },
+      token,
+    ),
+  getReport: (reportId: string, token: string) =>
+    requestJson<TrustReport>(
+      `/api/v1/reports/${encodeURIComponent(reportId)}`,
+      { method: 'GET' },
+      token,
+    ),
   analyzeText: (content: string, senderContext: string | undefined, token: string) =>
-    requestJson<unknown>(
+    requestJson<TrustReport>(
       '/api/v1/analyze/text',
       {
         method: 'POST',
@@ -80,7 +98,7 @@ export const truthlensApi = {
       token,
     ),
   analyzeUrl: (url: string, token: string) =>
-    requestJson<unknown>(
+    requestJson<TrustReport>(
       '/api/v1/analyze/url',
       {
         method: 'POST',
@@ -100,4 +118,39 @@ export const truthlensApi = {
       token,
     );
   },
+  submitFeedback: (
+    payload: {
+      scan_id: string;
+      verdict_helpful: boolean;
+      reported_issue?: string;
+      notes?: string;
+    },
+    token: string,
+  ) =>
+    requestJson<{ accepted: boolean; scan_id: string }>(
+      '/api/v1/feedback',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    ),
+  getProfile: (token: string) =>
+    requestJson<ProfilePreferences>('/api/v1/profile', { method: 'GET' }, token),
+  updateProfile: (
+    payload: {
+      retention_days: number;
+      notify_high_risk: boolean;
+      notify_weekly_digest: boolean;
+    },
+    token: string,
+  ) =>
+    requestJson<ProfilePreferences>(
+      '/api/v1/profile',
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      token,
+    ),
 };

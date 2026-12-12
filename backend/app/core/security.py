@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Annotated
 
 import jwt
@@ -9,6 +10,11 @@ from jwt import InvalidTokenError, PyJWKClient
 from app.core.config import Settings, get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+@lru_cache(maxsize=4)
+def _get_jwks_client(jwks_url: str) -> PyJWKClient:
+    return PyJWKClient(jwks_url, cache_keys=True, timeout=5)
 
 
 @dataclass(frozen=True)
@@ -40,7 +46,7 @@ def _verify_supabase_jwt(token: str, settings: Settings) -> AuthenticatedUser:
             )
         elif settings.supabase_url:
             jwks_url = f"{settings.supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
-            signing_key = PyJWKClient(jwks_url).get_signing_key_from_jwt(token)
+            signing_key = _get_jwks_client(jwks_url).get_signing_key_from_jwt(token)
             payload = jwt.decode(
                 token,
                 signing_key.key,

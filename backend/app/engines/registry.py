@@ -1,10 +1,12 @@
 from app.engines.base import BaseDetectionEngine, EngineInput, EngineResult
+from app.engines.text_scam_engine import TextScamRuleEngine
+from app.engines.url_threat_engine import UrlThreatEngine
 from app.schemas.common import ScanCategory
 from app.schemas.health import EngineCapability
 
 
-class PlannedEngineStub(BaseDetectionEngine):
-    """Honest Phase 1 registry descriptor for upcoming Phase 2/3 detection engines."""
+class UnavailableEngineDescriptor(BaseDetectionEngine):
+    """Honest descriptor for media modalities without an inference pipeline in this MVP."""
 
     def __init__(
         self,
@@ -15,7 +17,6 @@ class PlannedEngineStub(BaseDetectionEngine):
         model_name: str,
         model_version: str,
         correlation_group: str,
-        phase: str,
         intended_task: str,
         limitations: list[str],
     ) -> None:
@@ -25,28 +26,29 @@ class PlannedEngineStub(BaseDetectionEngine):
         self.model_name = model_name
         self.model_version = model_version
         self.correlation_group = correlation_group
-        self.phase = phase
+        self.phase = "Unavailable"
         self.active = False
         self.intended_task = intended_task
         self.limitations = limitations
 
     async def analyze(self, payload: EngineInput) -> EngineResult:
+        _ = payload
         return EngineResult(
             engine_id=self.engine_id,
             engine_version=self.model_version,
             model_name=self.model_name,
             correlation_group=self.correlation_group,
             reliability_weight=0.0,
-            status="skipped",
+            status="unsupported",
             risk_score=None,
             model_confidence=None,
-            summary=f"{self.display_name} is scheduled for {self.phase} and is not yet active.",
+            summary=f"{self.display_name} is unavailable in this MVP release.",
             limitations=self.limitations,
         )
 
 
 class EngineRegistry:
-    """Central catalog of registered detection engines and their honest runtime readiness."""
+    """Central catalog of registered detection engines and their live MVP readiness."""
 
     def __init__(self) -> None:
         self._engines: dict[str, BaseDetectionEngine] = {}
@@ -63,7 +65,7 @@ class EngineRegistry:
                 model_name=e.model_name,
                 model_version=e.model_version,
                 phase=e.phase,
-                status="active" if e.active else "planned",
+                status="active" if e.active else "unavailable",
                 intended_task=e.intended_task,
                 limitations=list(e.limitations),
             )
@@ -72,6 +74,9 @@ class EngineRegistry:
 
     def get_by_category(self, category: ScanCategory) -> list[BaseDetectionEngine]:
         return [e for e in self._engines.values() if e.category == category]
+
+    def get_active_by_category(self, category: ScanCategory) -> list[BaseDetectionEngine]:
+        return [e for e in self._engines.values() if e.category == category and e.active]
 
     @property
     def total_count(self) -> int:
@@ -82,91 +87,54 @@ class EngineRegistry:
         return sum(1 for e in self._engines.values() if e.active)
 
 
-def build_default_registry() -> EngineRegistry:
-    """Build the Phase 1 engine manifest with honest planned statuses for Phase 2/3 models."""
+def build_default_registry(*, enable_live_url_probe: bool = True) -> EngineRegistry:
+    """Build the TruthLens MVP engine manifest with real active engines and honest gaps."""
     registry = EngineRegistry()
-    planned_specs = [
-        PlannedEngineStub(
-            engine_id="text-scam-transformer",
-            category="text",
-            display_name="Text Scam & Impersonation Classifier",
-            model_name="planned:roberta-phishing-scam-classifier",
-            model_version="0.0.0-phase2",
-            correlation_group="nlp-semantic",
-            phase="Phase 2",
-            intended_task=(
-                "Detect urgency manipulation, credential harvesting, and brand impersonation."
-            ),
-            limitations=[
-                "Not yet enabled in Phase 1 foundation build.",
-                "Short texts (< 20 characters) carry elevated ambiguity.",
-            ],
-        ),
-        PlannedEngineStub(
-            engine_id="url-threat-intel",
-            category="url",
-            display_name="URL & Domain Threat Intelligence",
-            model_name="planned:whois-tls-lexical-ensemble",
-            model_version="0.0.0-phase2",
-            correlation_group="network-reputation",
-            phase="Phase 2",
-            intended_task=(
-                "Evaluate domain age, lookalike homoglyphs, TLS certs, and reputation."
-            ),
-            limitations=[
-                "Not yet enabled in Phase 1 foundation build.",
-                "Newly registered domains may appear anomalous without historical data.",
-            ],
-        ),
-        PlannedEngineStub(
-            engine_id="image-manipulation-vit",
+    registry.register(TextScamRuleEngine())
+    registry.register(UrlThreatEngine(enable_live_probe=enable_live_url_probe))
+
+    unavailable_specs = [
+        UnavailableEngineDescriptor(
+            engine_id="image-manipulation-detector",
             category="image",
-            display_name="Synthetic & Manipulated Image Detector",
-            model_name="planned:vit-deepfake-artifact-detector",
-            model_version="0.0.0-phase2",
+            display_name="Image Authenticity & Manipulation Detector",
+            model_name="unavailable:no-image-model-deployed",
+            model_version="0.0.0",
             correlation_group="visual-spatial",
-            phase="Phase 2",
             intended_task=(
-                "Detect diffusion artifacts, GAN frequency anomalies, and tampering cues."
+                "Image upload format, size, magic-byte, and SHA-256 validation is active; "
+                "automated manipulation inference is unavailable in this MVP."
             ),
             limitations=[
-                "Not yet enabled in Phase 1 foundation build.",
-                "Heavy social-media recompression degrades frequency-domain forensic signals.",
+                "Automated synthetic/deepfake image detection is unavailable in this MVP release.",
+                "Uploaded images are validated for safety only and are never given fake scores.",
             ],
         ),
-        PlannedEngineStub(
-            engine_id="video-deepfake-temporal",
+        UnavailableEngineDescriptor(
+            engine_id="video-deepfake-detector",
             category="video",
-            display_name="Video Deepfake & Temporal Consistency Engine",
-            model_name="planned:frame-temporal-lip-sync-analyzer",
-            model_version="0.0.0-phase3",
+            display_name="Video Deepfake Detector",
+            model_name="unavailable:no-video-pipeline-deployed",
+            model_version="0.0.0",
             correlation_group="video-temporal",
-            phase="Phase 3",
-            intended_task=(
-                "Inspect facial landmark stability, blending seams, and lip-sync across frames."
-            ),
+            intended_task="Video deepfake inference is unavailable in this MVP release.",
             limitations=[
-                "Scheduled for Phase 3 async Celery/Redis media pipeline.",
-                "Low-resolution or heavily transcoded video reduces facial landmark fidelity.",
+                "Video frame/temporal deepfake analysis is unavailable in this MVP release.",
             ],
         ),
-        PlannedEngineStub(
-            engine_id="audio-synthetic-speech",
+        UnavailableEngineDescriptor(
+            engine_id="audio-synthetic-detector",
             category="audio",
-            display_name="Synthetic Voice & Audio Spoofing Detector",
-            model_name="planned:wav2vec2-antispoof-spectral",
-            model_version="0.0.0-phase3",
+            display_name="Synthetic Voice & Audio Detector",
+            model_name="unavailable:no-audio-pipeline-deployed",
+            model_version="0.0.0",
             correlation_group="acoustic-spectral",
-            phase="Phase 3",
-            intended_task=(
-                "Detect neural vocoder signatures, spectral gaps, and voice-cloning cues."
-            ),
+            intended_task="Synthetic speech analysis is unavailable in this MVP release.",
             limitations=[
-                "Scheduled for Phase 3 async audio pipeline with Librosa.",
-                "Background noise or telephony compression can mask vocoder artifacts.",
+                "Audio spectral/vocoder detection is unavailable in this MVP release.",
             ],
         ),
     ]
-    for spec in planned_specs:
+    for spec in unavailable_specs:
         registry.register(spec)
     return registry

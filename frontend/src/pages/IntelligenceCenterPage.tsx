@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   AudioWaveform,
@@ -12,7 +13,8 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { ApiError, truthlensApi } from '../lib/api';
 import { cn } from '../lib/utils';
-import type { ScanCategory } from '../types/truthlens';
+import type { ScanCategory, TrustReport } from '../types/truthlens';
+import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 
@@ -20,6 +22,7 @@ interface CategoryOption {
   id: ScanCategory;
   label: string;
   icon: typeof Image;
+  available: boolean;
   accept?: string;
   maxMb?: number;
   restriction: string;
@@ -27,47 +30,65 @@ interface CategoryOption {
 
 const OPTIONS: CategoryOption[] = [
   {
-    id: 'image',
-    label: 'Image',
-    icon: Image,
-    accept: '.png,.jpg,.jpeg,.webp',
-    maxMb: 15,
-    restriction: 'PNG, JPG, or WebP up to 15 MB.',
-  },
-  {
-    id: 'video',
-    label: 'Video',
-    icon: Video,
-    accept: '.mp4,.mov,.webm',
-    maxMb: 100,
-    restriction: 'MP4, MOV, or WebM up to 100 MB.',
-  },
-  {
-    id: 'audio',
-    label: 'Audio',
-    icon: AudioWaveform,
-    accept: '.wav,.mp3,.ogg,.flac,.m4a',
-    maxMb: 25,
-    restriction: 'WAV, MP3, OGG, FLAC, or M4A up to 25 MB.',
-  },
-  {
     id: 'text',
     label: 'Message',
     icon: MessageSquare,
-    restriction: 'Paste an SMS, email, or chat message (at least 10 characters).',
+    available: true,
+    restriction:
+      'Checks SMS, WhatsApp, and email text for urgency coercion, credential theft, payment lures, and suspicious links (at least 10 characters).',
   },
   {
     id: 'url',
     label: 'Website / URL',
     icon: Globe,
-    restriction: 'Enter a public http:// or https:// website address.',
+    available: true,
+    restriction:
+      'Validates http:// or https:// URLs with SSRF protection, DNS public-IP checks, and structural phishing indicators.',
+  },
+  {
+    id: 'image',
+    label: 'Image',
+    icon: Image,
+    available: false,
+    accept: '.png,.jpg,.jpeg,.webp',
+    maxMb: 15,
+    restriction:
+      'PNG, JPG, or WebP up to 15 MB. File validation is active; automated image manipulation detection is unavailable in this MVP.',
+  },
+  {
+    id: 'video',
+    label: 'Video',
+    icon: Video,
+    available: false,
+    accept: '.mp4,.mov,.webm',
+    maxMb: 100,
+    restriction: 'MP4, MOV, or WebM up to 100 MB. Video deepfake inference is unavailable in this MVP.',
+  },
+  {
+    id: 'audio',
+    label: 'Audio',
+    icon: AudioWaveform,
+    available: false,
+    accept: '.wav,.mp3,.ogg,.flac,.m4a',
+    maxMb: 25,
+    restriction: 'WAV, MP3, OGG, FLAC, or M4A up to 25 MB. Synthetic voice inference is unavailable in this MVP.',
   },
 ];
 
+function cacheTransientReport(report: TrustReport): void {
+  try {
+    sessionStorage.setItem(`truthlens_report_${report.scan_id}`, JSON.stringify(report));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function IntelligenceCenterPage() {
   const { session } = useAuth();
-  const [category, setCategory] = useState<ScanCategory>('image');
+  const navigate = useNavigate();
+  const [category, setCategory] = useState<ScanCategory>('text');
   const [textInput, setTextInput] = useState('');
+  const [senderContext, setSenderContext] = useState('');
   const [urlInput, setUrlInput] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -130,8 +151,7 @@ export function IntelligenceCenterPage() {
     if (!session?.access_token) {
       setStatusNotice({
         title: 'Sign in required to run analysis',
-        detail:
-          'Your input passed validation. Sign in with Supabase Auth to submit to the API (detection models activate in Phase 2/3).',
+        detail: 'Sign in with your TruthLens account to run backend analysis and save reports.',
       });
       return;
     }
@@ -139,10 +159,24 @@ export function IntelligenceCenterPage() {
     setSubmitting(true);
     try {
       if (category === 'text') {
-        await truthlensApi.analyzeText(textInput.trim(), undefined, session.access_token);
-      } else if (category === 'url') {
-        await truthlensApi.analyzeUrl(urlInput.trim(), session.access_token);
-      } else if (selectedFile) {
+        const report = await truthlensApi.analyzeText(
+          textInput.trim(),
+          senderContext.trim() || undefined,
+          session.access_token,
+        );
+        cacheTransientReport(report);
+        navigate(`/app/reports/${report.scan_id}`, { state: { report } });
+        return;
+      }
+
+      if (category === 'url') {
+        const report = await truthlensApi.analyzeUrl(urlInput.trim(), session.access_token);
+        cacheTransientReport(report);
+        navigate(`/app/reports/${report.scan_id}`, { state: { report } });
+        return;
+      }
+
+      if (selectedFile) {
         await truthlensApi.analyzeMedia(
           category as 'image' | 'video' | 'audio',
           selectedFile,
@@ -152,7 +186,7 @@ export function IntelligenceCenterPage() {
     } catch (err) {
       if (err instanceof ApiError && err.status === 501) {
         setStatusNotice({
-          title: 'Input validated — detection engine scheduled',
+          title: 'File validated — detection engine unavailable',
           detail: err.message,
         });
       } else if (err instanceof ApiError) {
@@ -172,7 +206,7 @@ export function IntelligenceCenterPage() {
         <p className="mt-1 text-sm text-[#64748B]">Choose what you want to check.</p>
       </div>
 
-      {/* Five Simple Selectable Options */}
+      {/* Five Selectable Options */}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Analysis categories">
         {OPTIONS.map((opt) => {
           const Icon = opt.icon;
@@ -192,28 +226,65 @@ export function IntelligenceCenterPage() {
               )}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {opt.label}
+              <span>{opt.label}</span>
+              {!opt.available ? (
+                <span
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                    active ? 'bg-white/15 text-white' : 'bg-[#F1F5F9] text-[#64748B]',
+                  )}
+                >
+                  Unavailable
+                </span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      {/* Single Clean Input Area */}
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">{current.label} check</span>
+            <Badge
+              className={
+                current.available
+                  ? 'border-[#16A34A]/25 bg-[#16A34A]/10 text-[#15803D]'
+                  : 'border-[#E5EAF1] bg-[#F1F5F9] text-[#64748B]'
+              }
+            >
+              {current.available ? 'Active' : 'Detection unavailable'}
+            </Badge>
+          </div>
+
           {category === 'text' ? (
-            <div>
-              <label htmlFor="messageInput" className="block text-sm font-medium text-[#172033]">
-                Paste the suspicious message
-              </label>
-              <textarea
-                id="messageInput"
-                rows={6}
-                value={textInput}
-                onChange={(e) => setTextInput(e.target.value)}
-                placeholder="Paste the email, SMS, or chat message here..."
-                className="mt-2 w-full rounded-lg border border-[#E5EAF1] bg-white px-3.5 py-2.5 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
-              />
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="senderContext" className="block text-xs font-medium text-[#64748B]">
+                  Sender or channel (optional, e.g. SMS, WhatsApp, Email)
+                </label>
+                <input
+                  id="senderContext"
+                  type="text"
+                  value={senderContext}
+                  onChange={(e) => setSenderContext(e.target.value)}
+                  placeholder="WhatsApp from unknown number"
+                  className="mt-1 w-full rounded-lg border border-[#E5EAF1] bg-white px-3.5 py-2 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="messageInput" className="block text-sm font-medium text-[#172033]">
+                  Paste the suspicious message
+                </label>
+                <textarea
+                  id="messageInput"
+                  rows={6}
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  placeholder="Paste the SMS, WhatsApp message, or email here..."
+                  className="mt-1.5 w-full rounded-lg border border-[#E5EAF1] bg-white px-3.5 py-2.5 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
             </div>
           ) : category === 'url' ? (
             <div>
@@ -266,8 +337,8 @@ export function IntelligenceCenterPage() {
           {submitting ? (
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs text-[#64748B]">
-                <span>Checking input...</span>
-                <span>Validating</span>
+                <span>Running checks...</span>
+                <span>Please wait</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
                 <div className="h-full w-2/3 animate-pulse rounded-full bg-[#2563EB]" />
@@ -288,19 +359,26 @@ export function IntelligenceCenterPage() {
           {statusNotice ? (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-[#2563EB]/25 bg-[#2563EB]/5 p-3 text-xs text-[#172033]"
+              className="flex items-start justify-between gap-3 rounded-lg border border-[#2563EB]/25 bg-[#2563EB]/5 p-3 text-xs text-[#172033]"
             >
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
-              <div>
-                <p className="font-medium">{statusNotice.title}</p>
-                <p className="mt-0.5 text-[#64748B]">{statusNotice.detail}</p>
+              <div className="flex items-start gap-2">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                <div>
+                  <p className="font-medium">{statusNotice.title}</p>
+                  <p className="mt-0.5 text-[#64748B]">{statusNotice.detail}</p>
+                </div>
               </div>
+              {!session ? (
+                <Link to="/auth?mode=login" className="shrink-0 font-medium text-[#2563EB] hover:underline">
+                  Sign in
+                </Link>
+              ) : null}
             </div>
           ) : null}
 
           <div className="flex justify-end pt-1">
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Analyzing...' : 'Analyze'}
+              {submitting ? 'Analyzing...' : current.available ? 'Analyze' : 'Validate file'}
             </Button>
           </div>
         </form>

@@ -20,7 +20,7 @@ export interface EngineCapability {
   model_name: string;
   model_version: string;
   phase: string;
-  status: 'active' | 'planned';
+  status: 'active' | 'unavailable';
   intended_task: string;
   limitations: string[];
 }
@@ -80,6 +80,8 @@ export interface TrustReport {
   evidence_items: EvidenceItem[];
   fusion_version: string;
   generated_at: string;
+  persisted?: boolean;
+  persistence_note?: string | null;
   is_illustrative_specimen?: boolean;
 }
 
@@ -92,5 +94,15 @@ export interface ScanHistoryItem {
   source_channel: 'web' | 'extension' | 'api';
   created_at: string;
   completed_at: string | null;
-  risk_level?: RiskLevel;
+  risk_level?: RiskLevel | null;
+  overall_risk_score?: number | null;
+}
+
+export interface ProfilePreferences {
+  id: string;
+  email: string | null;
+  retention_days: number;
+  notify_high_risk: boolean;
+  notify_weekly_digest: boolean;
+  persisted: boolean;
 }

@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Clock, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { truthlensApi } from '../lib/api';
+import { cn, formatUtcTimestamp, RISK_LEVEL_META } from '../lib/utils';
 import type { ScanCategory, ScanHistoryItem } from '../types/truthlens';
+import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 
 export function HistoryPage() {
   const { user, session } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ScanCategory>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
@@ -21,6 +24,15 @@ export function HistoryPage() {
     queryFn: () => truthlensApi.getHistory(session!.access_token),
     enabled: Boolean(session?.access_token),
     retry: 0,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (scanId: string) => truthlensApi.deleteHistoryItem(scanId, session!.access_token),
+    onSuccess: () => {
+      setConfirmDeleteId(null);
+      queryClient.invalidateQueries({ queryKey: ['history-page'] });
+      queryClient.invalidateQueries({ queryKey: ['scan-history'] });
+    },
   });
 
   const rawItems = (historyQuery.data?.items ?? []) as ScanHistoryItem[];
@@ -77,11 +89,11 @@ export function HistoryPage() {
               className="w-full rounded-lg border border-[#E5EAF1] bg-white px-3 py-2 text-sm text-[#172033] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="all">All types</option>
+              <option value="text">Message</option>
+              <option value="url">Website / URL</option>
               <option value="image">Image</option>
               <option value="video">Video</option>
               <option value="audio">Audio</option>
-              <option value="text">Message</option>
-              <option value="url">Website / URL</option>
             </select>
           </div>
 
@@ -103,7 +115,7 @@ export function HistoryPage() {
         <EmptyState
           icon={Clock}
           title="No saved history yet"
-          description="Completed investigations will appear here once you run an analysis."
+          description="Completed investigations will appear here once backend Supabase persistence is active."
           action={
             <Link to="/app/analyze">
               <Button variant="secondary" size="sm">
@@ -114,41 +126,60 @@ export function HistoryPage() {
         />
       ) : (
         <Card className="divide-y divide-[#E5EAF1]">
-          {filtered.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
-              <div>
-                <Link
-                  to={`/app/reports/${item.id}`}
-                  className="text-sm font-medium text-[#172033] hover:text-[#2563EB]"
-                >
-                  {item.title}
-                </Link>
-                <p className="mt-0.5 text-xs text-[#64748B]">
-                  {item.category} • {item.status} • {item.created_at}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {confirmDeleteId === item.id ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setConfirmDeleteId(null)}
+          {filtered.map((item) => {
+            const riskMeta = item.risk_level ? RISK_LEVEL_META[item.risk_level] : null;
+            return (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/app/reports/${item.id}`}
+                    className="block truncate text-sm font-medium text-[#172033] hover:text-[#2563EB]"
                   >
-                    Cancel
-                  </Button>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmDeleteId(item.id)}
-                    aria-label={`Delete ${item.title}`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                )}
+                    {item.title}
+                  </Link>
+                  <p className="mt-0.5 text-xs text-[#64748B]">
+                    {item.category.toUpperCase()} • {item.status} •{' '}
+                    {formatUtcTimestamp(item.created_at)}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {riskMeta ? (
+                    <Badge className={cn(riskMeta.badgeClass)}>{riskMeta.label}</Badge>
+                  ) : null}
+
+                  {confirmDeleteId === item.id ? (
+                    <>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(item.id)}
+                      >
+                        Confirm
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(null)}
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </Card>
       )}
     </div>
