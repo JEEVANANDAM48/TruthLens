@@ -6,109 +6,93 @@ import {
   Globe,
   Image,
   Info,
-  MessageSquareWarning,
-  ShieldCheck,
+  MessageSquare,
   Video,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { ApiError, truthlensApi } from '../lib/api';
 import { cn } from '../lib/utils';
 import type { ScanCategory } from '../types/truthlens';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 
-interface CategorySpec {
+interface CategoryOption {
   id: ScanCategory;
   label: string;
   icon: typeof Image;
-  phase: string;
   accept?: string;
   maxMb?: number;
-  guidance: string;
+  restriction: string;
 }
 
-const CATEGORIES: CategorySpec[] = [
+const OPTIONS: CategoryOption[] = [
   {
     id: 'image',
-    label: 'Image Authenticity',
+    label: 'Image',
     icon: Image,
-    phase: 'Phase 2 Engine',
     accept: '.png,.jpg,.jpeg,.webp',
     maxMb: 15,
-    guidance: 'Supports PNG, JPEG, or WebP up to 15 MB. Verified via binary magic-byte inspection.',
+    restriction: 'PNG, JPG, or WebP up to 15 MB.',
   },
   {
     id: 'video',
-    label: 'Video Deepfake',
+    label: 'Video',
     icon: Video,
-    phase: 'Phase 3 Async Pipeline',
     accept: '.mp4,.mov,.webm',
     maxMb: 100,
-    guidance: 'Supports MP4, MOV, or WebM up to 100 MB. Routed to background workers in Phase 3.',
+    restriction: 'MP4, MOV, or WebM up to 100 MB.',
   },
   {
     id: 'audio',
-    label: 'Synthetic Audio',
+    label: 'Audio',
     icon: AudioWaveform,
-    phase: 'Phase 3 Async Pipeline',
     accept: '.wav,.mp3,.ogg,.flac,.m4a',
     maxMb: 25,
-    guidance: 'Supports WAV, MP3, OGG, FLAC, or M4A up to 25 MB. Uses Librosa spectral checks in Phase 3.',
+    restriction: 'WAV, MP3, OGG, FLAC, or M4A up to 25 MB.',
   },
   {
     id: 'text',
-    label: 'Scam Message',
-    icon: MessageSquareWarning,
-    phase: 'Phase 2 Engine',
-    guidance:
-      'Paste SMS, email, or chat messages to inspect sender claims, urgency coercion, impersonation, and embedded lures.',
+    label: 'Message',
+    icon: MessageSquare,
+    restriction: 'Paste an SMS, email, or chat message (at least 10 characters).',
   },
   {
     id: 'url',
-    label: 'Suspicious URL',
+    label: 'Website / URL',
     icon: Globe,
-    phase: 'Phase 2 Engine',
-    guidance:
-      'Inspects scheme, lookalike hostnames, DNS resolution, TLS posture, and reputation behind SSRF private-IP guards.',
+    restriction: 'Enter a public http:// or https:// website address.',
   },
 ];
 
 export function IntelligenceCenterPage() {
   const { session } = useAuth();
-  const [activeCategory, setActiveCategory] = useState<ScanCategory>('text');
+  const [category, setCategory] = useState<ScanCategory>('image');
   const [textInput, setTextInput] = useState('');
-  const [senderContext, setSenderContext] = useState('');
   const [urlInput, setUrlInput] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [apiFeedback, setApiFeedback] = useState<{
-    tone: 'info' | 'error';
-    title: string;
-    detail: string;
-  } | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<{ title: string; detail: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const spec = CATEGORIES.find((c) => c.id === activeCategory) ?? CATEGORIES[0];
+  const current = OPTIONS.find((opt) => opt.id === category) ?? OPTIONS[0];
 
-  const handleCategoryChange = (next: ScanCategory) => {
-    setActiveCategory(next);
+  const handleSelectCategory = (next: ScanCategory) => {
+    setCategory(next);
     setSelectedFile(null);
-    setValidationError(null);
-    setApiFeedback(null);
+    setErrorMessage(null);
+    setStatusNotice(null);
   };
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setValidationError(null);
-    setApiFeedback(null);
+    setErrorMessage(null);
+    setStatusNotice(null);
     const file = event.target.files?.[0] ?? null;
     if (!file) {
       setSelectedFile(null);
       return;
     }
-
-    if (spec.maxMb && file.size > spec.maxMb * 1024 * 1024) {
-      setValidationError(`Selected file exceeds the ${spec.maxMb} MB limit for ${spec.label}.`);
+    if (current.maxMb && file.size > current.maxMb * 1024 * 1024) {
+      setErrorMessage(`File must be ${current.maxMb} MB or smaller.`);
       setSelectedFile(null);
       return;
     }
@@ -117,74 +101,64 @@ export function IntelligenceCenterPage() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setValidationError(null);
-    setApiFeedback(null);
+    setErrorMessage(null);
+    setStatusNotice(null);
 
-    if (activeCategory === 'text' && textInput.trim().length < 10) {
-      setValidationError('Enter at least 10 characters of message content to analyze.');
+    if (category === 'text' && textInput.trim().length < 10) {
+      setErrorMessage('Please paste at least 10 characters to analyze.');
       return;
     }
 
-    if (activeCategory === 'url') {
+    if (category === 'url') {
       try {
         const parsed = new URL(urlInput.trim());
         if (!['http:', 'https:'].includes(parsed.protocol)) {
-          setValidationError('Only http:// and https:// URLs are permitted.');
+          setErrorMessage('Only http:// and https:// addresses are supported.');
           return;
         }
       } catch {
-        setValidationError('Enter a valid URL including https:// or http://.');
+        setErrorMessage('Please enter a valid website address (e.g. https://example.com).');
         return;
       }
     }
 
-    if (['image', 'video', 'audio'].includes(activeCategory) && !selectedFile) {
-      setValidationError(`Select a valid ${activeCategory} file before submitting.`);
+    if (['image', 'video', 'audio'].includes(category) && !selectedFile) {
+      setErrorMessage(`Please choose a ${current.label.toLowerCase()} file first.`);
       return;
     }
 
     if (!session?.access_token) {
-      setApiFeedback({
-        tone: 'info',
-        title: 'Authentication required for live API submission',
+      setStatusNotice({
+        title: 'Sign in required to run analysis',
         detail:
-          'Client-side validation passed. Sign in with Supabase Auth to transmit requests to /api/v1/analyze/*. Live ML detection models activate in Phase 2 & Phase 3.',
+          'Your input passed validation. Sign in with Supabase Auth to submit to the API (detection models activate in Phase 2/3).',
       });
       return;
     }
 
     setSubmitting(true);
     try {
-      if (activeCategory === 'text') {
-        await truthlensApi.analyzeText(textInput.trim(), senderContext.trim(), session.access_token);
-      } else if (activeCategory === 'url') {
+      if (category === 'text') {
+        await truthlensApi.analyzeText(textInput.trim(), undefined, session.access_token);
+      } else if (category === 'url') {
         await truthlensApi.analyzeUrl(urlInput.trim(), session.access_token);
       } else if (selectedFile) {
         await truthlensApi.analyzeMedia(
-          activeCategory as 'image' | 'video' | 'audio',
+          category as 'image' | 'video' | 'audio',
           selectedFile,
           session.access_token,
         );
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 501) {
-        setApiFeedback({
-          tone: 'info',
-          title: 'Validated by FastAPI — Engine Scheduled',
+        setStatusNotice({
+          title: 'Input validated — detection engine scheduled',
           detail: err.message,
         });
       } else if (err instanceof ApiError) {
-        setApiFeedback({
-          tone: 'error',
-          title: `Validation or Request Error (${err.status})`,
-          detail: err.message,
-        });
+        setErrorMessage(err.message);
       } else {
-        setApiFeedback({
-          tone: 'error',
-          title: 'Backend unreachable',
-          detail: 'Could not reach the TruthLens FastAPI server. Ensure it is running on port 8000.',
-        });
+        setErrorMessage('Could not connect to the backend API.');
       }
     } finally {
       setSubmitting(false);
@@ -192,208 +166,145 @@ export function IntelligenceCenterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#F5F7FB]">
-            Intelligence Center
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Unified digital verification workspace. Files and text are never transmitted until you
-            explicitly submit an investigation.
-          </p>
-        </div>
-        <Badge className="border-[#21C5E8]/35 bg-[#21C5E8]/10 text-[#21C5E8]">
-          Explicit User Action Only
-        </Badge>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#172033]">New Analysis</h1>
+        <p className="mt-1 text-sm text-[#64748B]">Choose what you want to check.</p>
       </div>
 
-      {/* Category Switcher */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5" role="tablist" aria-label="Analysis categories">
-        {CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
-          const selected = cat.id === activeCategory;
+      {/* Five Simple Selectable Options */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Analysis categories">
+        {OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const active = opt.id === category;
           return (
             <button
-              key={cat.id}
+              key={opt.id}
               type="button"
               role="tab"
-              aria-selected={selected}
-              onClick={() => handleCategoryChange(cat.id)}
+              aria-selected={active}
+              onClick={() => handleSelectCategory(opt.id)}
               className={cn(
-                'flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors',
-                selected
-                  ? 'border-[#21C5E8]/60 bg-[#10243C] text-[#F5F7FB]'
-                  : 'border-slate-500/20 bg-[#0C172B]/70 text-slate-400 hover:border-slate-400/40 hover:text-slate-200',
+                'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors',
+                active
+                  ? 'border-[#172033] bg-[#172033] text-white'
+                  : 'border-[#E5EAF1] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#172033]',
               )}
             >
-              <Icon
-                className={cn('h-4 w-4', selected ? 'text-[#21C5E8]' : 'text-slate-400')}
-                aria-hidden="true"
-              />
-              <span className="mt-2.5 text-xs font-semibold">{cat.label}</span>
-              <span className="mt-0.5 font-mono text-[10px] text-slate-400">{cat.phase}</span>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {opt.label}
             </button>
           );
         })}
       </div>
 
-      {/* Dedicated Input Experience */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="p-6 lg:col-span-8">
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-500/20 pb-4">
-              <div>
-                <h2 className="text-base font-semibold text-[#F5F7FB]">{spec.label}</h2>
-                <p className="mt-1 text-xs text-slate-400">{spec.guidance}</p>
-              </div>
-              <Badge className="border-slate-500/35 bg-slate-500/15 text-slate-300">
-                {spec.phase}
-              </Badge>
+      {/* Single Clean Input Area */}
+      <Card className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {category === 'text' ? (
+            <div>
+              <label htmlFor="messageInput" className="block text-sm font-medium text-[#172033]">
+                Paste the suspicious message
+              </label>
+              <textarea
+                id="messageInput"
+                rows={6}
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                placeholder="Paste the email, SMS, or chat message here..."
+                className="mt-2 w-full rounded-lg border border-[#E5EAF1] bg-white px-3.5 py-2.5 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+              />
             </div>
-
-            {activeCategory === 'text' ? (
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="senderContext" className="block text-xs font-medium text-slate-300">
-                    Claimed sender or channel (optional)
-                  </label>
-                  <input
-                    id="senderContext"
-                    type="text"
-                    value={senderContext}
-                    onChange={(e) => setSenderContext(e.target.value)}
-                    placeholder="e.g., SMS claiming to be Bank Security Desk"
-                    className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="scamMessage" className="block text-xs font-medium text-slate-300">
-                    Suspicious message content
-                  </label>
-                  <textarea
-                    id="scamMessage"
-                    rows={6}
-                    value={textInput}
-                    onChange={(e) => setTextInput(e.target.value)}
-                    placeholder="Paste the suspicious email, SMS, or direct message here..."
-                    className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-3 text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
-                  />
-                </div>
-              </div>
-            ) : activeCategory === 'url' ? (
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="targetUrl" className="block text-xs font-medium text-slate-300">
-                    URL to inspect
-                  </label>
-                  <input
-                    id="targetUrl"
-                    type="url"
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                    placeholder="https://example.com/login"
-                    className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-2.5 font-mono text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
-                  />
-                </div>
-                <div className="rounded-lg border border-slate-500/20 bg-[#080F1D]/80 p-3.5 text-xs text-slate-300">
-                  <p className="font-semibold text-[#F5F7FB]">What TruthLens inspects safely:</p>
-                  <ul className="mt-1.5 space-y-1 text-slate-400">
-                    <li>• Hostname structure, punycode/homoglyph indicators, and embedded ports.</li>
-                    <li>• DNS resolution verified against private/loopback/metadata IP ranges (SSRF guard).</li>
-                    <li>• Redirect chain capped at 3 hops with re-validation on every hop.</li>
-                  </ul>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label
-                  htmlFor="mediaUpload"
-                  className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-500/35 bg-[#080F1D]/70 px-6 py-10 text-center transition-colors hover:border-[#21C5E8]/60"
-                >
-                  <FileUp className="h-8 w-8 text-[#21C5E8]" aria-hidden="true" />
-                  <span className="mt-3 text-sm font-medium text-[#F5F7FB]">
-                    {selectedFile ? selectedFile.name : `Select a ${activeCategory} file to validate`}
-                  </span>
-                  <span className="mt-1 text-xs text-slate-400">
-                    {selectedFile
-                      ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Ready for validation`
-                      : `Accepted: ${spec.accept} • Max ${spec.maxMb} MB`}
-                  </span>
-                  <input
-                    id="mediaUpload"
-                    type="file"
-                    accept={spec.accept}
-                    onChange={handleFileChange}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-            )}
-
-            {validationError ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-[#E45865]/40 bg-[#E45865]/15 p-3 text-xs text-[#FF8A95]"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{validationError}</span>
-              </div>
-            ) : null}
-
-            {apiFeedback ? (
-              <div
-                role="status"
-                className={cn(
-                  'flex items-start gap-2 rounded-lg border p-3.5 text-xs',
-                  apiFeedback.tone === 'error'
-                    ? 'border-[#E45865]/40 bg-[#E45865]/15 text-[#FF8A95]'
-                    : 'border-[#21C5E8]/35 bg-[#21C5E8]/10 text-slate-200',
-                )}
-              >
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#21C5E8]" aria-hidden="true" />
-                <div>
-                  <p className="font-semibold">{apiFeedback.title}</p>
-                  <p className="mt-0.5 text-slate-300">{apiFeedback.detail}</p>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <span className="text-xs text-slate-400">
-                Phase 1 validates inputs securely and discloses planned engine status honestly.
-              </span>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Validating...' : `Submit ${spec.label}`}
-              </Button>
+          ) : category === 'url' ? (
+            <div>
+              <label htmlFor="urlInput" className="block text-sm font-medium text-[#172033]">
+                Enter a website address
+              </label>
+              <input
+                id="urlInput"
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://example.com"
+                className="mt-2 w-full rounded-lg border border-[#E5EAF1] bg-white px-3.5 py-2.5 font-mono text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+              />
             </div>
-          </form>
-        </Card>
+          ) : (
+            <div>
+              <label
+                htmlFor="fileInput"
+                className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-6 py-10 text-center transition-colors hover:border-[#2563EB]"
+              >
+                <FileUp className="h-6 w-6 text-[#64748B]" aria-hidden="true" />
+                <span className="mt-2.5 text-sm font-medium text-[#172033]">
+                  {selectedFile
+                    ? selectedFile.name
+                    : category === 'image'
+                      ? 'Drag and drop an image, or click to browse'
+                      : category === 'video'
+                        ? 'Upload a video'
+                        : 'Upload an audio file'}
+                </span>
+                <span className="mt-1 text-xs text-[#64748B]">
+                  {selectedFile
+                    ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB selected`
+                    : current.restriction}
+                </span>
+                <input
+                  id="fileInput"
+                  type="file"
+                  accept={current.accept}
+                  onChange={handleFileChange}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+          )}
 
-        {/* Privacy & Boundary Sidebar */}
-        <Card className="p-6 lg:col-span-4 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F7FB]">
-            <ShieldCheck className="h-4 w-4 text-[#20B889]" aria-hidden="true" />
-            Handling &amp; Security Guarantees
+          <p className="text-xs text-[#64748B]">{current.restriction}</p>
+
+          {submitting ? (
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs text-[#64748B]">
+                <span>Checking input...</span>
+                <span>Validating</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+                <div className="h-full w-2/3 animate-pulse rounded-full bg-[#2563EB]" />
+              </div>
+            </div>
+          ) : null}
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-[#DC2626]/25 bg-[#DC2626]/5 p-3 text-xs text-[#B91C1C]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{errorMessage}</span>
+            </div>
+          ) : null}
+
+          {statusNotice ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-[#2563EB]/25 bg-[#2563EB]/5 p-3 text-xs text-[#172033]"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+              <div>
+                <p className="font-medium">{statusNotice.title}</p>
+                <p className="mt-0.5 text-[#64748B]">{statusNotice.detail}</p>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex justify-end pt-1">
+            <Button type="submit" disabled={submitting}>
+              {submitting ? 'Analyzing...' : 'Analyze'}
+            </Button>
           </div>
-          <ul className="space-y-3 text-xs leading-relaxed text-slate-400">
-            <li>
-              <strong className="text-slate-200">No silent transmission:</strong> Selecting a file
-              or typing in this workspace stays local until you click Submit.
-            </li>
-            <li>
-              <strong className="text-slate-200">Binary magic-byte checks:</strong> Uploaded files
-              are never executed and are rejected if binary headers do not match the declared
-              modality.
-            </li>
-            <li>
-              <strong className="text-slate-200">Calibrated reporting:</strong> When live engines
-              run in Phase 2/3, risk score and model confidence remain separated and inconclusive
-              outcomes are never masked.
-            </li>
-          </ul>
-        </Card>
-      </div>
+        </form>
+      </Card>
     </div>
   );
 }

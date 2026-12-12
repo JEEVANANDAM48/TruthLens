@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
-  Cpu,
-  FileWarning,
+  ChevronDown,
+  ChevronUp,
   Info,
   ShieldAlert,
   ShieldCheck,
@@ -16,51 +16,44 @@ import {
 } from '../../lib/utils';
 import type { TrustReport } from '../../types/truthlens';
 import { Badge } from '../ui/Badge';
+import { Card } from '../ui/Card';
 
 interface InvestigationReportViewProps {
   report: TrustReport;
 }
 
 export function InvestigationReportView({ report }: InvestigationReportViewProps) {
+  const [showTechnical, setShowTechnical] = useState(false);
   const riskMeta = RISK_LEVEL_META[report.risk_level];
   const confidencePct =
     report.model_confidence !== null ? Math.round(report.model_confidence * 100) : null;
 
   return (
-    <article className="report-light-surface rounded-2xl border border-slate-200 shadow-panel overflow-hidden">
-      {/* Specimen Disclosure Banner when viewing illustrative example */}
+    <article className="space-y-4">
       {report.is_illustrative_specimen ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-xs text-amber-950">
-          <span className="inline-flex items-center gap-2 font-medium">
-            <Info className="h-4 w-4 text-amber-700" aria-hidden="true" />
-            Illustrative Investigation Specimen — demonstrates the TruthLens report format and evidence structure.
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#D97706]/25 bg-[#D97706]/5 px-4 py-2.5 text-xs text-[#92400E]">
+          <span className="inline-flex items-center gap-2">
+            <Info className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+            Example investigation report — demonstrates layout and evidence structure.
           </span>
-          <span className="font-mono text-[11px] text-amber-800">SPECIMEN DATA</span>
+          <span className="font-mono text-[11px] uppercase">Specimen</span>
         </div>
       ) : null}
 
-      {/* Report Header */}
-      <header className="border-b border-slate-200 bg-white px-6 py-6 sm:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Top Summary: Classification, Risk Score, Short Explanation, Recommended Action */}
+      <Card className="p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5EAF1] pb-5">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-slate-500">
-                Report #{report.scan_id}
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="font-mono text-xs uppercase text-slate-600">{report.category}</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-xs text-slate-500">
-                {formatUtcTimestamp(report.generated_at)}
-              </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+              <span className="font-mono uppercase">{report.category}</span>
+              <span>•</span>
+              <span>{formatUtcTimestamp(report.generated_at)}</span>
             </div>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-[#080F1D] sm:text-2xl">
-              {report.title}
-            </h2>
+            <h2 className="mt-1.5 text-xl font-semibold text-[#172033]">{report.title}</h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className={cn('px-3 py-1 text-xs font-semibold', riskMeta.lightBadge)}>
+          <div className="flex items-center gap-3">
+            <Badge className={cn('px-2.5 py-1 text-xs font-medium', riskMeta.badgeClass)}>
               {report.risk_level === 'low' ? (
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               ) : report.risk_level === 'inconclusive' ? (
@@ -70,195 +63,160 @@ export function InvestigationReportView({ report }: InvestigationReportViewProps
               )}
               {riskMeta.label}
             </Badge>
-            <Badge className="border-slate-300 bg-slate-100 text-slate-700">
-              Provenance: <strong className="ml-1 capitalize">{report.provenance_status}</strong>
-            </Badge>
+            <div className="text-right">
+              <span className="block text-[11px] text-[#64748B]">Risk score</span>
+              <span className="font-mono text-lg font-semibold text-[#172033]">
+                {report.overall_risk_score !== null ? `${report.overall_risk_score} / 100` : 'N/A'}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Separated Risk Score vs Model Confidence */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-[#F5F7FB] p-4">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Overall Risk Score
-              </span>
-              <span className="font-mono text-2xl font-bold text-[#080F1D]">
-                {report.overall_risk_score !== null ? `${report.overall_risk_score}/100` : 'N/A'}
-              </span>
-            </div>
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{
-                  width: `${report.overall_risk_score ?? 0}%`,
-                  backgroundColor: riskMeta.accentHex,
-                }}
-              />
-            </div>
-            <p className="mt-2 text-xs text-slate-600">
-              Measures estimated threat or manipulation severity from detected signals.
-            </p>
+        <div className="mt-5 grid gap-5 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+              Summary
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#172033]">{report.summary}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-[#F5F7FB] p-4">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Model Confidence
-              </span>
-              <span className="font-mono text-2xl font-bold text-[#080F1D]">
-                {confidencePct !== null ? `${confidencePct}%` : 'N/A'}
-              </span>
-            </div>
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                className="h-full rounded-full bg-[#21C5E8] transition-all"
-                style={{ width: `${confidencePct ?? 0}%` }}
-              />
-            </div>
-            <p className="mt-2 text-xs text-slate-600">
-              Measures evidentiary certainty and engine coverage — kept strictly separate from risk.
-            </p>
+          <div className="rounded-lg border border-[#E5EAF1] bg-[#F8FAFC] p-4 md:col-span-5">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#172033]">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A]" aria-hidden="true" />
+              Recommended action
+            </h3>
+            <ul className="mt-2 space-y-1.5 text-xs text-[#64748B]">
+              {report.recommended_actions.map((step, idx) => (
+                <li key={idx}>• {step}</li>
+              ))}
+            </ul>
           </div>
         </div>
-      </header>
+      </Card>
 
-      {/* Body */}
-      <div className="space-y-6 px-6 py-6 sm:px-8">
-        {/* Executive Explanation */}
-        <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-            Explanation of Findings
+      {/* Key Findings & Provenance */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#172033]">
+            Key findings &amp; evidence ({report.evidence_items.length})
           </h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-800">{report.summary}</p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">{report.explanation}</p>
-        </section>
+          <span className="rounded-md border border-[#E5EAF1] bg-[#F8FAFC] px-2.5 py-1 text-xs text-[#64748B]">
+            Content provenance:{' '}
+            <strong className="capitalize text-[#172033]">{report.provenance_status}</strong>
+          </span>
+        </div>
 
-        {/* Evidence Indicators */}
-        <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-            Evidence Indicators ({report.evidence_items.length})
-          </h3>
-          <div className="mt-3 space-y-2.5">
-            {report.evidence_items.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-200 bg-white p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Badge className={cn('uppercase text-[11px]', SEVERITY_META[item.severity])}>
-                      {item.severity}
-                    </Badge>
-                    <span className="text-sm font-semibold text-[#080F1D]">{item.title}</span>
-                  </div>
-                  <span className="font-mono text-xs text-slate-500">{item.indicator_type}</span>
+        <div className="divide-y divide-[#E5EAF1]">
+          {report.evidence_items.map((item) => (
+            <div key={item.id} className="py-3 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge className={cn('capitalize', SEVERITY_META[item.severity])}>
+                    {item.severity}
+                  </Badge>
+                  <span className="text-sm font-medium text-[#172033]">{item.title}</span>
                 </div>
-                <p className="mt-2 text-sm text-slate-600">{item.description}</p>
                 {item.region_or_timestamp ? (
-                  <p className="mt-2 font-mono text-xs text-[#10243C]">
-                    Location / Span: {item.region_or_timestamp.label} —{' '}
+                  <span className="font-mono text-xs text-[#64748B]">
                     {item.region_or_timestamp.coordinates ??
                       item.region_or_timestamp.timestamp_range}
-                  </p>
+                  </span>
                 ) : null}
               </div>
-            ))}
-          </div>
-        </section>
+              <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{item.description}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
-        {/* Individual Engine Breakdown */}
-        <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-            Individual Engine Results
-          </h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {report.engine_results.map((engine) => (
-              <div
-                key={engine.engine_id}
-                className="rounded-xl border border-slate-200 bg-white p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#080F1D]">
-                      <Cpu className="h-4 w-4 text-[#8066E8]" aria-hidden="true" />
-                      {engine.engine_id}
+      {/* Progressive Disclosure: Technical Details & Engine Results */}
+      <Card className="overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowTechnical((prev) => !prev)}
+          aria-expanded={showTechnical}
+          className="flex w-full items-center justify-between px-6 py-4 text-left text-sm font-medium text-[#172033] hover:bg-[#F8FAFC]"
+        >
+          <span>Technical details, model confidence &amp; engine results</span>
+          {showTechnical ? (
+            <ChevronUp className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+          )}
+        </button>
+
+        {showTechnical ? (
+          <div className="space-y-5 border-t border-[#E5EAF1] bg-[#F8FAFC] p-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-[#E5EAF1] bg-white p-4">
+                <span className="text-xs font-medium text-[#64748B]">Model confidence</span>
+                <p className="mt-1 font-mono text-lg font-semibold text-[#172033]">
+                  {confidencePct !== null ? `${confidencePct}%` : 'Inconclusive'}
+                </p>
+                <p className="mt-1 text-xs text-[#64748B]">
+                  Evidentiary certainty across completed engines — kept separate from risk score.
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#E5EAF1] bg-white p-4">
+                <span className="text-xs font-medium text-[#64748B]">Fusion methodology</span>
+                <p className="mt-1 font-mono text-sm font-medium text-[#172033]">
+                  Trust Fusion v{report.fusion_version}
+                </p>
+                <p className="mt-1 text-xs text-[#64748B]">{report.explanation}</p>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Engine results
+              </h4>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {report.engine_results.map((engine) => (
+                  <div
+                    key={engine.engine_id}
+                    className="rounded-lg border border-[#E5EAF1] bg-white p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#172033]">
+                        {engine.engine_id}
+                      </span>
+                      <Badge className="border-[#E5EAF1] bg-[#F1F5F9] text-[#475569] capitalize">
+                        {engine.status}
+                      </Badge>
                     </div>
-                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                    <p className="mt-1 font-mono text-[11px] text-[#64748B]">
                       {engine.model_name} (v{engine.engine_version})
                     </p>
+                    <p className="mt-2 text-xs text-[#172033]">{engine.summary}</p>
+                    <div className="mt-2 flex gap-4 font-mono text-[11px] text-[#64748B]">
+                      <span>
+                        Risk: {engine.risk_score !== null ? `${engine.risk_score}/100` : 'N/A'}
+                      </span>
+                      <span>
+                        Confidence:{' '}
+                        {engine.model_confidence !== null
+                          ? `${Math.round(engine.model_confidence * 100)}%`
+                          : 'N/A'}
+                      </span>
+                    </div>
                   </div>
-                  <Badge className="border-slate-300 bg-slate-100 text-slate-700 capitalize">
-                    {engine.status}
-                  </Badge>
-                </div>
-
-                <p className="mt-2.5 text-xs leading-relaxed text-slate-700">{engine.summary}</p>
-
-                <div className="mt-3 flex flex-wrap gap-4 border-t border-slate-100 pt-2.5 font-mono text-xs text-slate-600">
-                  <span>
-                    Risk:{' '}
-                    <strong className="text-[#080F1D]">
-                      {engine.risk_score !== null ? `${engine.risk_score}/100` : 'N/A'}
-                    </strong>
-                  </span>
-                  <span>
-                    Confidence:{' '}
-                    <strong className="text-[#080F1D]">
-                      {engine.model_confidence !== null
-                        ? `${Math.round(engine.model_confidence * 100)}%`
-                        : 'N/A'}
-                    </strong>
-                  </span>
-                  {engine.latency_ms !== null ? <span>{engine.latency_ms} ms</span> : null}
-                </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Analysis limitations
+              </h4>
+              <ul className="mt-1.5 space-y-1 text-xs text-[#64748B]">
+                {report.limitations.map((lim, idx) => (
+                  <li key={idx}>• {lim}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </section>
-
-        {/* Recommended Steps & Limitations */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-[#080F1D]">
-              <CheckCircle2 className="h-4 w-4 text-[#20B889]" aria-hidden="true" />
-              Recommended Next Steps
-            </h3>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              {report.recommended_actions.map((step, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#20B889]" />
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-[#080F1D]">
-              <FileWarning className="h-4 w-4 text-[#E8A33C]" aria-hidden="true" />
-              Analysis Limitations
-            </h3>
-            <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              {report.limitations.map((lim, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <AlertTriangle
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E8A33C]"
-                    aria-hidden="true"
-                  />
-                  <span>{lim}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        {/* Footer Metadata */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 font-mono text-xs text-slate-500">
-          <span>Trust Fusion Engine v{report.fusion_version}</span>
-          <span>Generated {formatUtcTimestamp(report.generated_at)}</span>
-        </footer>
-      </div>
+        ) : null}
+      </Card>
     </article>
   );
 }

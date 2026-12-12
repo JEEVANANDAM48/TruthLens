@@ -20,46 +20,56 @@ function renderAt(route: string) {
   );
 }
 
-describe('TruthLens Phase 1 Frontend', () => {
-  it('renders the landing page with primary headline and CTAs', () => {
+describe('TruthLens Light Redesign', () => {
+  it('renders the clean light landing page with required headline and CTAs', () => {
     renderAt('/');
-    expect(screen.getByRole('heading', { name: /See Beyond What You See\./i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Know What You Can Trust\./i })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Start Free Analysis/i }).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Example Investigation Report/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore Features/i })).toBeInTheDocument();
   });
 
-  it('switches forensic hero specimen modes interactively', () => {
+  it('switches verification workflow preview modes cleanly', () => {
     renderAt('/');
-    const urlTab = screen.getByRole('tab', { name: /URL & Phishing/i });
-    fireEvent.click(urlTab);
-    expect(screen.getByText(/Critical Risk Specimen/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Message/i }));
+    expect(screen.getByText(/Urgency pattern scan/i)).toBeInTheDocument();
   });
 
-  it('renders honest empty states on the dashboard', () => {
+  it('renders friendly empty state on dashboard with Start your first analysis CTA', () => {
     renderAt('/app/dashboard');
-    expect(screen.getByText(/No investigations recorded yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/Threat Category Distribution/i)).toBeInTheDocument();
-  });
-
-  it('validates Intelligence Center inputs without silent transmission', () => {
-    renderAt('/app/analyze');
-    fireEvent.click(screen.getByRole('button', { name: /Submit Scam Message/i }));
+    expect(screen.getByText(/No investigations yet/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Enter at least 10 characters of message content/i),
+      screen.getByRole('button', { name: /Start your first analysis/i }),
     ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /Suspicious URL/i }));
-    fireEvent.change(screen.getByLabelText(/URL to inspect/i), {
-      target: { value: 'ftp://not-allowed.example' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Submit Suspicious URL/i }));
-    expect(screen.getByText(/Only http:\/\/ and https:\/\/ URLs are permitted/i)).toBeInTheDocument();
   });
 
-  it('displays separate Risk Score and Model Confidence on the specimen report', () => {
+  it('validates New Analysis inputs across categories', () => {
+    renderAt('/app/analyze');
+    expect(screen.getByRole('heading', { name: /New Analysis/i })).toBeInTheDocument();
+    expect(screen.getByText(/Choose what you want to check\./i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Message/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Analyze$/i }));
+    expect(screen.getByText(/Please paste at least 10 characters/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Website \/ URL/i }));
+    fireEvent.change(screen.getByLabelText(/Enter a website address/i), {
+      target: { value: 'ftp://invalid.example' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Analyze$/i }));
+    expect(
+      screen.getByText(/Only http:\/\/ and https:\/\/ addresses are supported/i),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps technical details collapsed by default on reports and reveals Model confidence when expanded', () => {
     renderAt('/app/reports/specimen-demo');
-    expect(screen.getByText('Overall Risk Score')).toBeInTheDocument();
-    expect(screen.getByText('Model Confidence')).toBeInTheDocument();
-    expect(screen.getByText(/Illustrative Investigation Specimen/i)).toBeInTheDocument();
+    expect(screen.getByText('Risk score')).toBeInTheDocument();
+    expect(screen.queryByText('Engine results')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Technical details, model confidence & engine results/i }),
+    );
+    expect(screen.getByText('Model confidence')).toBeInTheDocument();
+    expect(screen.getByText('Engine results')).toBeInTheDocument();
   });
 });

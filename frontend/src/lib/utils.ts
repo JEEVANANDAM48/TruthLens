@@ -8,46 +8,41 @@ export function cn(...inputs: ClassValue[]): string {
 
 export const RISK_LEVEL_META: Record<
   RiskLevel,
-  { label: string; darkBadge: string; lightBadge: string; accentHex: string }
+  { label: string; badgeClass: string; accentHex: string }
 > = {
   low: {
     label: 'Low Risk',
-    darkBadge: 'bg-[#20B889]/15 text-[#20B889] border-[#20B889]/35',
-    lightBadge: 'bg-[#20B889]/15 text-[#0E7454] border-[#20B889]/40',
-    accentHex: '#20B889',
+    badgeClass: 'bg-[#16A34A]/10 text-[#15803D] border-[#16A34A]/25',
+    accentHex: '#16A34A',
   },
   moderate: {
     label: 'Moderate Risk',
-    darkBadge: 'bg-[#E8A33C]/15 text-[#E8A33C] border-[#E8A33C]/35',
-    lightBadge: 'bg-[#E8A33C]/15 text-[#9A610D] border-[#E8A33C]/40',
-    accentHex: '#E8A33C',
+    badgeClass: 'bg-[#D97706]/10 text-[#B45309] border-[#D97706]/25',
+    accentHex: '#D97706',
   },
   high: {
     label: 'High Risk',
-    darkBadge: 'bg-[#E45865]/15 text-[#E45865] border-[#E45865]/35',
-    lightBadge: 'bg-[#E45865]/15 text-[#B42333] border-[#E45865]/40',
-    accentHex: '#E45865',
+    badgeClass: 'bg-[#DC2626]/10 text-[#B91C1C] border-[#DC2626]/25',
+    accentHex: '#DC2626',
   },
   critical: {
     label: 'Critical Risk',
-    darkBadge: 'bg-[#E45865]/25 text-[#FF8A95] border-[#E45865]/50',
-    lightBadge: 'bg-[#E45865]/20 text-[#9F1222] border-[#E45865]/50',
-    accentHex: '#E45865',
+    badgeClass: 'bg-[#DC2626]/15 text-[#991B1B] border-[#DC2626]/35',
+    accentHex: '#DC2626',
   },
   inconclusive: {
     label: 'Inconclusive',
-    darkBadge: 'bg-slate-400/15 text-slate-300 border-slate-400/30',
-    lightBadge: 'bg-slate-200 text-slate-700 border-slate-300',
-    accentHex: '#94A3B8',
+    badgeClass: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
+    accentHex: '#64748B',
   },
 };
 
 export const SEVERITY_META: Record<SeverityLevel, string> = {
-  info: 'bg-slate-200 text-slate-700 border-slate-300',
-  low: 'bg-[#20B889]/15 text-[#0E7454] border-[#20B889]/35',
-  moderate: 'bg-[#E8A33C]/15 text-[#9A610D] border-[#E8A33C]/40',
-  high: 'bg-[#E45865]/15 text-[#B42333] border-[#E45865]/40',
-  critical: 'bg-[#E45865]/25 text-[#9F1222] border-[#E45865]/55',
+  info: 'bg-[#F1F5F9] text-[#475569] border-[#E5EAF1]',
+  low: 'bg-[#16A34A]/10 text-[#15803D] border-[#16A34A]/25',
+  moderate: 'bg-[#D97706]/10 text-[#B45309] border-[#D97706]/25',
+  high: 'bg-[#DC2626]/10 text-[#B91C1C] border-[#DC2626]/25',
+  critical: 'bg-[#DC2626]/15 text-[#991B1B] border-[#DC2626]/35',
 };
 
 export function formatUtcTimestamp(iso: string): string {

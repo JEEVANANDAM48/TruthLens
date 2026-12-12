@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, CheckCircle2, Info, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Info } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { BrandLogo } from '../components/forensics/BrandLogo';
 import { Button } from '../components/ui/Button';
@@ -74,9 +74,7 @@ export function AuthPage() {
         if (res.error) {
           setServerError(res.error);
         } else if (res.requiresEmailConfirmation) {
-          setStatusMessage(
-            'Account created. Check your inbox to verify your email before signing in.',
-          );
+          setStatusMessage('Account created. Check your email to verify before signing in.');
         } else {
           navigate('/app/dashboard');
         }
@@ -85,7 +83,7 @@ export function AuthPage() {
         if (res.error) {
           setServerError(res.error);
         } else {
-          setStatusMessage('If an account matches that email, a password reset link was sent.');
+          setStatusMessage('If an account matches that email, a reset link has been sent.');
         }
       }
     } finally {
@@ -94,52 +92,47 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080F1D] forensic-grid flex flex-col justify-center px-4 py-12">
-      <div className="mx-auto w-full max-w-md">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center px-4 py-12">
+      <div className="mx-auto w-full max-w-sm">
         <div className="mb-6 flex items-center justify-between">
           <Link to="/">
             <BrandLogo />
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
+            className="inline-flex items-center gap-1 text-xs text-[#64748B] hover:text-[#172033]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to home
+            Home
           </Link>
         </div>
 
-        <Card className="p-6 sm:p-8 shadow-forensic">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#21C5E8]">
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            Supabase Authentication
-          </div>
-          <h1 className="mt-2 text-2xl font-bold text-[#F5F7FB]">
+        <Card className="p-6">
+          <h1 className="text-lg font-semibold text-[#172033]">
             {mode === 'login'
-              ? 'Sign in to TruthLens'
+              ? 'Sign in'
               : mode === 'signup'
-                ? 'Create your analyst account'
-                : 'Reset your password'}
+                ? 'Create account'
+                : 'Reset password'}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#64748B]">
             {mode === 'login'
-              ? 'Access your investigations, history, and verification workspace.'
+              ? 'Access your TruthLens workspace.'
               : mode === 'signup'
-                ? 'Protected with Row Level Security and private storage isolation.'
-                : 'Receive a secure recovery link from Supabase Auth.'}
+                ? 'Save and review your investigations.'
+                : 'We will email you a recovery link.'}
           </p>
 
           {!supabaseConfigured ? (
-            <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#E8A33C]/35 bg-[#E8A33C]/10 p-3 text-xs text-amber-200">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E8A33C]" aria-hidden="true" />
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#D97706]/30 bg-[#D97706]/5 p-3 text-xs text-[#92400E]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
               <div>
-                <p className="font-semibold">Supabase environment keys not configured yet</p>
-                <p className="mt-0.5 text-amber-100/80">
-                  Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
-                  <code>frontend/.env</code> to enable live authentication. You can still inspect the
-                  workspace shell in{' '}
-                  <Link to="/app/dashboard" className="underline text-[#21C5E8]">
-                    Dashboard preview
+                <p className="font-medium">Supabase not configured in frontend/.env</p>
+                <p className="mt-0.5 text-[#78350F]">
+                  Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to
+                  sign in, or open the{' '}
+                  <Link to="/app/dashboard" className="underline text-[#2563EB]">
+                    dashboard preview
                   </Link>
                   .
                 </p>
@@ -150,7 +143,7 @@ export function AuthPage() {
           {serverError ? (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 rounded-lg border border-[#E45865]/40 bg-[#E45865]/15 p-3 text-xs text-[#FF8A95]"
+              className="mt-4 flex items-start gap-2 rounded-lg border border-[#DC2626]/30 bg-[#DC2626]/5 p-3 text-xs text-[#B91C1C]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{serverError}</span>
@@ -160,17 +153,17 @@ export function AuthPage() {
           {statusMessage ? (
             <div
               role="status"
-              className="mt-4 flex items-start gap-2 rounded-lg border border-[#20B889]/40 bg-[#20B889]/15 p-3 text-xs text-[#7ce6c4]"
+              className="mt-4 flex items-start gap-2 rounded-lg border border-[#16A34A]/30 bg-[#16A34A]/5 p-3 text-xs text-[#15803D]"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{statusMessage}</span>
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3.5" noValidate>
             {mode === 'signup' ? (
               <div>
-                <label htmlFor="fullName" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="fullName" className="block text-xs font-medium text-[#172033]">
                   Full name
                 </label>
                 <input
@@ -178,48 +171,48 @@ export function AuthPage() {
                   type="text"
                   autoComplete="name"
                   placeholder="Alex Mercer"
-                  className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#E5EAF1] bg-white px-3 py-2 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
                   {...register('fullName')}
                 />
               </div>
             ) : null}
 
             <div>
-              <label htmlFor="email" className="block text-xs font-medium text-slate-300">
-                Email address
+              <label htmlFor="email" className="block text-xs font-medium text-[#172033]">
+                Email
               </label>
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="analyst@organization.org"
-                className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
+                placeholder="you@example.com"
+                className="mt-1 w-full rounded-lg border border-[#E5EAF1] bg-white px-3 py-2 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
                 {...register('email')}
               />
               {errors.email ? (
-                <p className="mt-1 text-xs text-[#FF8A95]">{errors.email.message}</p>
+                <p className="mt-1 text-xs text-[#DC2626]">{errors.email.message}</p>
               ) : null}
             </div>
 
             {mode !== 'reset' ? (
               <div>
-                <label htmlFor="password" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="password" className="block text-xs font-medium text-[#172033]">
                   Password
                 </label>
                 <input
                   id="password"
                   type="password"
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  placeholder="Minimum 8 characters"
-                  className="mt-1.5 w-full rounded-lg border border-slate-500/30 bg-[#080F1D] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-slate-500 focus:border-[#21C5E8] focus:outline-none"
+                  placeholder="At least 8 characters"
+                  className="mt-1 w-full rounded-lg border border-[#E5EAF1] bg-white px-3 py-2 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
                   {...register('password')}
                 />
               </div>
             ) : null}
 
-            <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+            <Button type="submit" className="w-full" disabled={submitting}>
               {submitting
-                ? 'Processing...'
+                ? 'Please wait...'
                 : mode === 'login'
                   ? 'Sign in'
                   : mode === 'signup'
@@ -228,20 +221,20 @@ export function AuthPage() {
             </Button>
           </form>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-500/20 pt-4 text-xs text-slate-400">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5EAF1] pt-4 text-xs text-[#64748B]">
             {mode !== 'login' ? (
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="text-[#21C5E8] hover:underline"
+                className="text-[#2563EB] hover:underline"
               >
-                Already have an account? Sign in
+                Sign in instead
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className="text-[#21C5E8] hover:underline"
+                className="text-[#2563EB] hover:underline"
               >
                 Create an account
               </button>
@@ -251,7 +244,7 @@ export function AuthPage() {
               <button
                 type="button"
                 onClick={() => switchMode('reset')}
-                className="hover:text-slate-200"
+                className="hover:text-[#172033]"
               >
                 Forgot password?
               </button>

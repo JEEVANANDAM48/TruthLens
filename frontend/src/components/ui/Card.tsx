@@ -4,17 +4,15 @@ import { cn } from '../../lib/utils';
 interface CardProps {
   children: ReactNode;
   className?: string;
-  tone?: 'dark' | 'light';
+  variant?: 'default' | 'subtle';
 }
 
-export function Card({ children, className, tone = 'dark' }: CardProps) {
+export function Card({ children, className, variant = 'default' }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-xl border transition-colors',
-        tone === 'dark'
-          ? 'bg-[#10243C]/75 border-slate-400/15 text-[#F5F7FB]'
-          : 'bg-[#F5F7FB] border-slate-200 text-[#080F1D] shadow-panel',
+        'rounded-lg border border-[#E5EAF1]',
+        variant === 'default' ? 'bg-white shadow-card' : 'bg-[#F1F5F9]',
         className,
       )}
     >

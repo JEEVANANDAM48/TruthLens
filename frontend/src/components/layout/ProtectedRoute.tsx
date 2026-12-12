@@ -8,34 +8,32 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080F1D] text-sm text-slate-300">
-        Verifying session...
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-[#64748B]">
+        Loading workspace...
       </div>
     );
   }
 
-  // When Supabase Auth IS configured, strictly protect workspace routes.
   if (supabaseConfigured && !user) {
     return <Navigate to="/auth?mode=login" replace />;
   }
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       {!supabaseConfigured ? (
-        <div className="border-b border-[#E8A33C]/30 bg-[#E8A33C]/10 px-4 py-2 text-xs text-amber-200">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-[#E8A33C]" aria-hidden="true" />
-              Local Workspace Preview: Supabase Auth keys are not configured in{' '}
-              <code>frontend/.env</code>, so persistence is disabled.
+        <div className="border-b border-[#E5EAF1] bg-[#F1F5F9] px-4 py-1.5 text-xs text-[#64748B]">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Info className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+              Preview mode: connect Supabase keys in <code>frontend/.env</code> to save scans.
             </span>
-            <Link to="/auth?mode=login" className="font-medium text-[#21C5E8] hover:underline">
-              Auth Setup
+            <Link to="/auth?mode=login" className="font-medium text-[#2563EB] hover:underline">
+              Auth settings
             </Link>
           </div>
         </div>
       ) : null}
-      {children}
-    </>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </div>
   );
 }

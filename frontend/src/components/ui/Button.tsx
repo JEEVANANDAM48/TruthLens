@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'light';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'navy';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -10,19 +10,18 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary:
-    'bg-[#21C5E8] text-[#080F1D] font-semibold hover:bg-[#3ad1f1] shadow-sm shadow-[#21C5E8]/20',
+  primary: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-sm',
+  navy: 'bg-[#172033] text-white hover:bg-[#23304A] shadow-sm',
   secondary:
-    'bg-[#10243C] text-[#F5F7FB] border border-slate-500/30 hover:border-[#21C5E8]/60 hover:bg-[#152e4c]',
-  ghost: 'text-slate-300 hover:text-[#F5F7FB] hover:bg-white/5',
-  danger: 'bg-[#E45865]/15 text-[#FF8A95] border border-[#E45865]/40 hover:bg-[#E45865]/25',
-  light: 'bg-[#080F1D] text-[#F5F7FB] hover:bg-[#10243C]',
+    'bg-white text-[#172033] border border-[#E5EAF1] hover:bg-[#F1F5F9] hover:border-[#CBD5E1]',
+  ghost: 'text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9]',
+  danger: 'bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/25 hover:bg-[#DC2626]/15',
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
   sm: 'h-8 px-3 text-xs rounded-md',
-  md: 'h-10 px-4 text-sm rounded-lg',
-  lg: 'h-11 px-5 text-sm rounded-lg',
+  md: 'h-9 px-4 text-sm rounded-lg',
+  lg: 'h-10 px-5 text-sm rounded-lg',
 };
 
 export function Button({

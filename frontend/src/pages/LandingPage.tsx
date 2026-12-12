@@ -3,120 +3,75 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   AudioWaveform,
-  CheckCircle2,
-  Eye,
-  FileSearch,
   Globe,
   Image,
-  Layers,
   Lock,
   Menu,
-  MessageSquareWarning,
-  Shield,
+  MessageSquare,
   ShieldCheck,
   Video,
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../components/forensics/BrandLogo';
-import { HeroForensicCanvas } from '../components/forensics/HeroForensicCanvas';
-import { InvestigationReportView } from '../components/reports/InvestigationReportView';
+import { WorkflowVisual } from '../components/forensics/WorkflowVisual';
 import { ILLUSTRATIVE_SPECIMEN_REPORT } from '../components/reports/SampleReportSpecimen';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { RISK_LEVEL_META } from '../lib/utils';
 
-const ANALYSIS_CATEGORIES = [
-  {
-    icon: Image,
-    title: 'Image Authenticity',
-    phase: 'Phase 2 Engine',
-    summary:
-      'Inspect frequency-domain anomalies, boundary blending artifacts, and embedded metadata before trusting visual proof.',
-  },
-  {
-    icon: Video,
-    title: 'Video Deepfake Detection',
-    phase: 'Phase 3 Pipeline',
-    summary:
-      'Asynchronous keyframe extraction, temporal landmark stability, and audio-visual sync verification.',
-  },
-  {
-    icon: AudioWaveform,
-    title: 'Synthetic Audio Detection',
-    phase: 'Phase 3 Pipeline',
-    summary:
-      'Spectral and neural-vocoder artifact inspection designed to flag cloned voice scams and spoofed recordings.',
-  },
-  {
-    icon: MessageSquareWarning,
-    title: 'Scam Message Analysis',
-    phase: 'Phase 2 Engine',
-    summary:
-      'Evaluate coercive urgency, brand impersonation patterns, and social-engineering tactics across SMS, email, and chat.',
-  },
-  {
-    icon: Globe,
-    title: 'Suspicious URL & Phishing',
-    phase: 'Phase 2 Engine',
-    summary:
-      'Inspect lookalike hostnames, TLS signals, and domain reputation behind strict SSRF and private-IP guardrails.',
-  },
+const ANALYSIS_TYPES = [
+  { icon: Image, name: 'Image', detail: 'Photos, screenshots, and suspected AI imagery' },
+  { icon: Video, name: 'Video', detail: 'Clips checked for visual tampering and deepfakes' },
+  { icon: AudioWaveform, name: 'Audio', detail: 'Voice recordings checked for synthetic speech' },
+  { icon: MessageSquare, name: 'Message', detail: 'SMS, emails, and chat scams' },
+  { icon: Globe, name: 'Website / URL', detail: 'Suspicious links and lookalike domains' },
 ];
 
-const WORKFLOW_STEPS = [
+const STEPS = [
   {
-    step: '01',
-    title: 'Submit & Validate Safely',
-    detail:
-      'Uploads undergo magic-byte signature verification and size limits; URLs pass DNS and private-IP SSRF checks before any inspection.',
+    number: '1',
+    title: 'Submit what you want to check',
+    detail: 'Upload a file, paste a message, or enter a link.',
   },
   {
-    step: '02',
-    title: 'Independent Engine Probes',
-    detail:
-      'Specialized engines evaluate visual, acoustic, linguistic, or network signals while documenting model version and limitations.',
+    number: '2',
+    title: 'Automated safety & signal checks',
+    detail: 'TruthLens validates inputs and runs independent detection checks.',
   },
   {
-    step: '03',
-    title: 'Trust Fusion Calibration',
-    detail:
-      'Correlated signals are deduplicated, missing engines penalize certainty, and risk score remains strictly separate from model confidence.',
-  },
-  {
-    step: '04',
-    title: 'Actionable Forensic Report',
-    detail:
-      'Review evidence items, provenance status, plain-language reasoning, and explicit inconclusive verdicts when evidence falls short.',
+    number: '3',
+    title: 'Get a clear trust report',
+    detail: 'See risk score, plain-language findings, and next steps.',
   },
 ];
 
 export function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const specimenRisk = RISK_LEVEL_META[ILLUSTRATIVE_SPECIMEN_REPORT.risk_level];
 
   return (
-    <div className="min-h-screen bg-[#080F1D] text-[#F5F7FB]">
-      {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-slate-400/15 bg-[#080F1D]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="focus-visible:outline-none">
+    <div className="min-h-screen bg-white text-[#172033]">
+      {/* Minimal Navigation */}
+      <header className="sticky top-0 z-40 border-b border-[#E5EAF1] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link to="/">
             <BrandLogo />
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm text-slate-300 md:flex" aria-label="Primary">
-            <a href="#categories" className="hover:text-[#F5F7FB] transition-colors">
-              Capabilities
+          <nav className="hidden items-center gap-6 text-sm text-[#64748B] md:flex" aria-label="Primary">
+            <a href="#features" className="hover:text-[#172033] transition-colors">
+              Features
             </a>
-            <a href="#how-it-works" className="hover:text-[#F5F7FB] transition-colors">
-              Methodology
+            <a href="#how-it-works" className="hover:text-[#172033] transition-colors">
+              How it works
             </a>
-            <a href="#example-report" className="hover:text-[#F5F7FB] transition-colors">
-              Sample Report
-            </a>
-            <a href="#security" className="hover:text-[#F5F7FB] transition-colors">
-              Security &amp; Privacy
+            <a href="#security" className="hover:text-[#172033] transition-colors">
+              Security
             </a>
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-2.5 md:flex">
             <Link to="/auth?mode=login">
               <Button variant="ghost" size="sm">
                 Sign in
@@ -131,7 +86,7 @@ export function LandingPage() {
 
           <button
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-500/30 text-slate-200 md:hidden"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E5EAF1] text-[#172033] md:hidden"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileMenuOpen}
@@ -141,21 +96,18 @@ export function LandingPage() {
         </div>
 
         {mobileMenuOpen ? (
-          <div className="border-t border-slate-400/15 bg-[#0C172B] px-4 py-4 md:hidden">
-            <div className="flex flex-col gap-3 text-sm text-slate-200">
-              <a href="#categories" onClick={() => setMobileMenuOpen(false)}>
-                Capabilities
+          <div className="border-t border-[#E5EAF1] bg-white px-4 py-4 md:hidden">
+            <div className="flex flex-col gap-3 text-sm text-[#64748B]">
+              <a href="#features" onClick={() => setMobileMenuOpen(false)}>
+                Features
               </a>
               <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>
-                Methodology
-              </a>
-              <a href="#example-report" onClick={() => setMobileMenuOpen(false)}>
-                Sample Report
+                How it works
               </a>
               <a href="#security" onClick={() => setMobileMenuOpen(false)}>
-                Security &amp; Privacy
+                Security
               </a>
-              <div className="mt-2 flex gap-2 border-t border-slate-600/30 pt-3">
+              <div className="mt-1 flex gap-2 border-t border-[#E5EAF1] pt-3">
                 <Link to="/auth?mode=login" className="flex-1">
                   <Button variant="secondary" className="w-full">
                     Sign in
@@ -172,244 +124,158 @@ export function LandingPage() {
         ) : null}
       </header>
 
-      {/* Hero Section */}
-      <section className="forensic-grid relative overflow-hidden border-b border-slate-400/15">
-        <div
-          className="pointer-events-none absolute -top-32 left-1/2 h-96 w-[44rem] -translate-x-1/2 rounded-full bg-[#21C5E8]/10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <Badge className="border-[#21C5E8]/35 bg-[#21C5E8]/10 text-[#21C5E8]">
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                Digital Trust &amp; Forensic Verification
-              </Badge>
-
-              <h1 className="mt-5 text-4xl font-bold tracking-tight text-[#F5F7FB] sm:text-5xl">
-                See Beyond What You See.
-              </h1>
-
-              <p className="mt-4 text-base leading-relaxed text-slate-300 sm:text-lg">
-                Verify before you trust. TruthLens combines multi-modal forensic inspection,
-                content provenance checks, and an evidence-calibrated Trust Fusion engine to help
-                investigators and everyday users assess suspicious media, messages, and links.
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link to="/app/analyze">
-                  <Button size="lg" variant="primary">
-                    Start Free Analysis
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </Link>
-                <Link to="/app/dashboard">
-                  <Button size="lg" variant="secondary">
-                    Explore the Platform
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-500/20 pt-6 text-xs text-slate-400">
-                <div>
-                  <span className="block font-mono text-sm font-semibold text-[#F5F7FB]">
-                    Risk ≠ Confidence
-                  </span>
-                  <span className="mt-1 block">
-                    Severity and evidentiary certainty are always reported separately.
-                  </span>
-                </div>
-                <div>
-                  <span className="block font-mono text-sm font-semibold text-[#F5F7FB]">
-                    Honest Inconclusive
-                  </span>
-                  <span className="mt-1 block">
-                    Weak or partial signals never produce fabricated certainty.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <HeroForensicCanvas />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Supported Analysis Categories */}
-      <section id="categories" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <span className="font-mono text-xs uppercase tracking-wider text-[#21C5E8]">
-            Analysis Modalities
-          </span>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#F5F7FB] sm:text-3xl">
-            Unified verification across five digital threat surfaces
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-            Each modality runs behind an explicit validation boundary and reports engine readiness
-            transparently.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ANALYSIS_CATEGORIES.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-xl border border-slate-400/15 bg-[#10243C]/65 p-6 transition-colors hover:border-[#21C5E8]/40"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#21C5E8]/30 bg-[#080F1D] text-[#21C5E8]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <span className="font-mono text-[11px] text-slate-400">{item.phase}</span>
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-[#F5F7FB]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.summary}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* How TruthLens Works */}
-      <section
-        id="how-it-works"
-        className="border-y border-slate-400/15 bg-[#0C172B]/70 py-16"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* Compact Hero */}
+      <section className="border-b border-[#E5EAF1] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <div className="max-w-2xl">
-            <span className="font-mono text-xs uppercase tracking-wider text-[#8066E8]">
-              Verification Pipeline
-            </span>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#F5F7FB] sm:text-3xl">
-              How TruthLens evaluates digital evidence
-            </h2>
+            <h1 className="text-3xl font-semibold tracking-tight text-[#172033] sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
+              Know What You Can Trust.
+            </h1>
+            <p className="mt-4 text-base text-[#64748B] sm:text-lg">
+              Check images, messages, videos and links for signs of manipulation or fraud.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link to="/app/analyze">
+                <Button size="lg" variant="primary">
+                  Start Free Analysis
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </Link>
+              <a href="#features">
+                <Button size="lg" variant="secondary">
+                  Explore Features
+                </Button>
+              </a>
+            </div>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {WORKFLOW_STEPS.map((step) => (
-              <div
-                key={step.step}
-                className="rounded-xl border border-slate-400/15 bg-[#080F1D]/85 p-5"
-              >
-                <span className="font-mono text-xs font-semibold text-[#21C5E8]">
-                  STEP {step.step}
+          <div className="mt-10">
+            <WorkflowVisual />
+          </div>
+        </div>
+      </section>
+
+      {/* Supported Analysis Types */}
+      <section id="features" className="bg-[#F8FAFC] py-14 border-b border-[#E5EAF1]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-xl font-semibold tracking-tight text-[#172033]">
+            What you can verify
+          </h2>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Five focused checks built for everyday digital safety.
+          </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {ANALYSIS_TYPES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.name} className="p-4">
+                  <Icon className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                  <h3 className="mt-3 text-sm font-semibold text-[#172033]">{item.name}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{item.detail}</p>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Three Simple Steps */}
+      <section id="how-it-works" className="bg-white py-14 border-b border-[#E5EAF1]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-xl font-semibold tracking-tight text-[#172033]">How it works</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {STEPS.map((step) => (
+              <div key={step.number} className="flex gap-3.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F1F5F9] font-mono text-xs font-semibold text-[#172033]">
+                  {step.number}
                 </span>
-                <h3 className="mt-2 text-base font-semibold text-[#F5F7FB]">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{step.detail}</p>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#172033]">{step.title}</h3>
+                  <p className="mt-1 text-sm text-[#64748B]">{step.detail}</p>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Feature Highlights */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-400/15 bg-[#10243C]/55 p-6">
-            <Layers className="h-5 w-5 text-[#21C5E8]" aria-hidden="true" />
-            <h3 className="mt-3 text-base font-semibold text-[#F5F7FB]">
-              Non-Naïve Trust Fusion
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Correlated detectors are grouped so repeated indicators never inflate risk scores.
-              Missing or failed engines reduce model confidence instead of being ignored.
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-400/15 bg-[#10243C]/55 p-6">
-            <FileSearch className="h-5 w-5 text-[#8066E8]" aria-hidden="true" />
-            <h3 className="mt-3 text-base font-semibold text-[#F5F7FB]">
-              Evidence &amp; Limitations Upfront
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Every investigation report lists model version, provenance state, concrete signal
-              indicators, and explicit caveats such as recompression or short text length.
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-400/15 bg-[#10243C]/55 p-6">
-            <Eye className="h-5 w-5 text-[#20B889]" aria-hidden="true" />
-            <h3 className="mt-3 text-base font-semibold text-[#F5F7FB]">
-              Explicit User Action Only
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              Neither the web workspace nor the Manifest V3 extension collects browsing history or
-              uploads content silently. Nothing leaves your session until you submit it.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Example Investigation Report */}
-      <section
-        id="example-report"
-        className="border-y border-slate-400/15 bg-[#0C172B]/65 py-16"
-      >
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      {/* Small Example Report */}
+      <section className="bg-[#F8FAFC] py-14 border-b border-[#E5EAF1]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="font-mono text-xs uppercase tracking-wider text-[#21C5E8]">
-                Forensic Report Experience
-              </span>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#F5F7FB] sm:text-3xl">
-                Example Investigation Report
+              <h2 className="text-xl font-semibold tracking-tight text-[#172033]">
+                Example report
               </h2>
-              <p className="mt-2 text-sm text-slate-400">
-                High-contrast light report canvas engineered for clear evidence auditing and
-                decision-making.
+              <p className="mt-1 text-sm text-[#64748B]">
+                Clear verdicts with risk score separated from model confidence.
               </p>
             </div>
-            <Link to="/app/reports/specimen-demo">
-              <Button variant="secondary" size="sm">
-                Open Full Specimen View
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+            <Link
+              to="/app/reports/specimen-demo"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#2563EB] hover:underline"
+            >
+              View full specimen
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <InvestigationReportView report={ILLUSTRATIVE_SPECIMEN_REPORT} />
+          <Card className="mt-6 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF1] pb-4">
+              <div>
+                <span className="text-xs text-[#64748B]">Illustrative Specimen</span>
+                <h3 className="mt-0.5 text-base font-semibold text-[#172033]">
+                  {ILLUSTRATIVE_SPECIMEN_REPORT.title}
+                </h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge className={specimenRisk.badgeClass}>{specimenRisk.label}</Badge>
+                <span className="font-mono text-sm font-semibold text-[#172033]">
+                  {ILLUSTRATIVE_SPECIMEN_REPORT.overall_risk_score} / 100
+                </span>
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-[#172033]">
+              {ILLUSTRATIVE_SPECIMEN_REPORT.summary}
+            </p>
+            <p className="mt-2 text-xs text-[#64748B]">
+              Recommended action: {ILLUSTRATIVE_SPECIMEN_REPORT.recommended_actions[0]}
+            </p>
+          </Card>
         </div>
       </section>
 
-      {/* Privacy & Security Section */}
-      <section id="security" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-slate-400/20 bg-[#10243C]/70 p-8 sm:p-10">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-6">
-              <Badge className="border-[#20B889]/35 bg-[#20B889]/10 text-[#20B889]">
+      {/* Privacy & Security */}
+      <section id="security" className="bg-white py-14 border-b border-[#E5EAF1]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="grid gap-8 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-6">
+              <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0EA5A4]">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                Security-First Architecture
-              </Badge>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight text-[#F5F7FB] sm:text-3xl">
-                Built like a digital forensics lab, hardened like production infrastructure
+                Privacy &amp; Security
+              </div>
+              <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#172033]">
+                Your content stays yours
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                TruthLens enforces defense-in-depth across every boundary — from DNS and private-IP
-                SSRF protection on URL inspections to magic-byte binary verification and Row Level
-                Security isolation in PostgreSQL.
+              <p className="mt-2 text-sm text-[#64748B]">
+                TruthLens only inspects content when you submit it. Uploads are validated,
+                isolated per account, and never used for silent tracking.
               </p>
             </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6">
+            <div className="grid gap-2.5 sm:grid-cols-2 md:col-span-6">
               {[
-                'SSRF & Private IPv4/IPv6 Blocklist',
-                'Binary Magic-Byte Upload Verification',
-                'Private Storage & Strict RLS Policies',
-                'Server-Only Trust Verdict Signing',
-                'Configurable Data Retention & Deletion',
-                'Minimal-Permission MV3 Extension',
-              ].map((control) => (
+                'Private per-user file storage',
+                'SSRF protection on URL checks',
+                'Binary header file validation',
+                'Configurable retention & deletion',
+              ].map((item) => (
                 <div
-                  key={control}
-                  className="flex items-center gap-2.5 rounded-lg border border-slate-400/15 bg-[#080F1D]/80 px-3.5 py-3 text-xs font-medium text-slate-200"
+                  key={item}
+                  className="flex items-center gap-2 rounded-lg border border-[#E5EAF1] bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-medium text-[#172033]"
                 >
-                  <CheckCircle2
-                    className="h-4 w-4 shrink-0 text-[#20B889]"
-                    aria-hidden="true"
-                  />
-                  <span>{control}</span>
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#16A34A]" aria-hidden="true" />
+                  <span>{item}</span>
                 </div>
               ))}
             </div>
@@ -418,52 +284,44 @@ export function LandingPage() {
       </section>
 
       {/* Final CTA */}
-      <section className="mx-auto max-w-5xl px-4 pb-20 text-center sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-[#21C5E8]/25 bg-gradient-to-b from-[#10243C] to-[#080F1D] px-6 py-12">
-          <ShieldCheck className="mx-auto h-9 w-9 text-[#21C5E8]" aria-hidden="true" />
-          <h2 className="mt-4 text-2xl font-bold tracking-tight text-[#F5F7FB] sm:text-3xl">
-            Verify before you trust.
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">
-            Explore the TruthLens Intelligence Center, inspect system readiness, or create an
-            account to connect your workspace.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
+      <section className="bg-[#F8FAFC] py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-[#172033]">Ready to verify content?</h2>
+            <p className="mt-1 text-sm text-[#64748B]">
+              Open the workspace or sign in to save investigations.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
             <Link to="/app/analyze">
-              <Button size="lg" variant="primary">
-                Start Free Analysis
-              </Button>
+              <Button variant="primary">Start Free Analysis</Button>
             </Link>
-            <Link to="/auth?mode=signup">
-              <Button size="lg" variant="secondary">
-                Create Analyst Account
-              </Button>
+            <Link to="/app/dashboard">
+              <Button variant="secondary">Open Dashboard</Button>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-400/15 bg-[#060B16] py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
+      {/* Clean Footer */}
+      <footer className="border-t border-[#E5EAF1] bg-white py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex items-center gap-3">
             <BrandLogo />
-            <p className="mt-2 text-xs text-slate-400">
-              See Beyond What You See. Verify Before You Trust.
-            </p>
+            <span className="text-xs text-[#64748B]">See Beyond What You See.</span>
           </div>
-          <div className="flex flex-wrap gap-6 text-xs text-slate-400">
-            <Link to="/app/dashboard" className="hover:text-slate-200">
-              Dashboard
+          <div className="flex flex-wrap gap-5 text-xs text-[#64748B]">
+            <Link to="/app/dashboard" className="hover:text-[#172033]">
+              Overview
             </Link>
-            <Link to="/app/analyze" className="hover:text-slate-200">
-              Intelligence Center
+            <Link to="/app/analyze" className="hover:text-[#172033]">
+              New Analysis
             </Link>
-            <Link to="/app/threat-intel" className="hover:text-slate-200">
+            <Link to="/app/threat-intel" className="hover:text-[#172033]">
               Threat Intelligence
             </Link>
-            <Link to="/auth?mode=login" className="hover:text-slate-200">
-              Authentication
+            <Link to="/auth?mode=login" className="hover:text-[#172033]">
+              Sign in
             </Link>
           </div>
         </div>

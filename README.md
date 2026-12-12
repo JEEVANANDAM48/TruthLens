@@ -32,7 +32,7 @@ Unlike black-box detectors that collapse ambiguous signals into a single fabrica
 ## Key Capabilities
 
 - **Unified Intelligence Center:** Dedicated input experiences for Images, Video, Audio, Scam Messages, and Suspicious URLs with client-side validation and explicit user submission.
-- **Forensic Investigation Reports:** High-contrast `#F5F7FB` report canvas displaying overall risk classification, separate Risk Score and Model Confidence meters, provenance status, individual engine outputs, evidence indicators, limitations, and recommended actions.
+- **Forensic Investigation Reports:** Clean light-themed `#FFFFFF` / `#F8FAFC` report layout displaying overall risk classification, Risk Score, short summary, recommended actions, key findings, provenance status, and expandable technical details (Model Confidence, engine results, and limitations).
 - **Calibrated Trust Fusion Engine:** Combines heterogeneous engine results without naive averaging and guards against double-counting correlated signals.
 - **Privacy-First Chrome Extension (MV3):** Built with WXT + React using minimal permissions (`activeTab`, `contextMenus`, `storage`)—never collects browsing history or transmits page content silently.
 - **Production-Minded API & Database Schema:** Versioned FastAPI `/api/v1` gateway, structured JSON logging, sliding-window rate limiting, and a 7-table Supabase PostgreSQL schema with RLS and private bucket isolation.

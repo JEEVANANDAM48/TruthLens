@@ -5,25 +5,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: {
-          950: '#080F1D',
-          900: '#0C172B',
-          800: '#10243C',
-          700: '#183354',
+        canvas: '#F8FAFC',
+        surface: '#FFFFFF',
+        subtle: '#F1F5F9',
+        ink: {
+          primary: '#172033',
+          secondary: '#64748B',
         },
-        cyan: {
-          brand: '#21C5E8',
-        },
-        violet: {
-          brand: '#8066E8',
-        },
-        cloud: {
-          white: '#F5F7FB',
+        line: '#E5EAF1',
+        accent: {
+          primary: '#2563EB',
+          secondary: '#0EA5A4',
         },
         status: {
-          verified: '#20B889',
-          warning: '#E8A33C',
-          critical: '#E45865',
+          success: '#16A34A',
+          warning: '#D97706',
+          critical: '#DC2626',
         },
       },
       fontFamily: {
@@ -31,8 +28,7 @@ const config: Config = {
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        forensic: '0 20px 50px -15px rgba(8, 15, 29, 0.55)',
-        panel: '0 1px 2px rgba(8, 15, 29, 0.06), 0 8px 24px -12px rgba(8, 15, 29, 0.14)',
+        card: '0 1px 2px rgba(23, 32, 51, 0.04)',
       },
     },
   },
