@@ -12,6 +12,7 @@ from app.engines.fusion import TrustFusionEngine
 from app.engines.registry import EngineRegistry, build_default_registry
 from app.schemas.common import ScanCategory, ScanStatus, SourceChannel
 from app.schemas.report import EngineResultSchema, EvidenceItemSchema, TrustReportSchema
+from app.utils.file_validation import ValidatedUpload
 
 
 class ScanService:
@@ -19,7 +20,7 @@ class ScanService:
 
     def __init__(self, settings: Settings, registry: EngineRegistry | None = None) -> None:
         self.settings = settings
-        self.registry = registry or build_default_registry()
+        self.registry = registry or build_default_registry(settings=settings)
         self.fusion = TrustFusionEngine()
         self.supabase = SupabaseServiceClient(settings)
 
@@ -40,7 +41,7 @@ class ScanService:
             text_content=content,
             metadata={"sender_context": sender_context or ""},
         )
-        return await self._execute_and_store(
+        return await self.execute_and_store(
             scan_id=scan_id,
             user=user,
             category="text",
@@ -66,7 +67,7 @@ class ScanService:
             category="url",
             url=normalized_url,
         )
-        return await self._execute_and_store(
+        return await self.execute_and_store(
             scan_id=scan_id,
             user=user,
             category="url",
@@ -77,7 +78,7 @@ class ScanService:
             payload=payload,
         )
 
-    async def _execute_and_store(
+    async def execute_and_store(
         self,
         *,
         scan_id: str,
@@ -88,15 +89,21 @@ class ScanService:
         target_url: str | None,
         source_channel: SourceChannel,
         payload: EngineInput,
+        uploaded_file: ValidatedUpload | None = None,
     ) -> TrustReportSchema:
         engines = self.registry.get_active_by_category(category)
         results = [await engine.analyze(payload) for engine in engines]
         fused = self.fusion.fuse(expected_engine_count=max(1, len(engines)), results=results)
 
         now = datetime.now(UTC)
-        scan_status: ScanStatus = (
-            "inconclusive" if fused.risk_level == "inconclusive" else "completed"
-        )
+        if any(r.status == "failed" for r in results) and not any(
+            r.status == "completed" for r in results
+        ):
+            scan_status: ScanStatus = "failed"
+        elif fused.risk_level == "inconclusive":
+            scan_status = "inconclusive"
+        else:
+            scan_status = "completed"
 
         engine_schemas: list[EngineResultSchema] = []
         engine_rows: list[dict[str, Any]] = []
@@ -161,6 +168,21 @@ class ScanService:
                 }
             )
 
+        file_row: dict[str, Any] | None = None
+        if uploaded_file is not None:
+            file_row = {
+                "id": str(uuid4()),
+                "scan_id": scan_id,
+                "user_id": user.user_id,
+                "storage_bucket": self.settings.supabase_storage_bucket,
+                "storage_path": f"{user.user_id}/{scan_id}/{uploaded_file.filename}",
+                "original_filename": uploaded_file.filename,
+                "declared_mime": uploaded_file.detected_mime,
+                "detected_mime": uploaded_file.detected_mime,
+                "size_bytes": uploaded_file.size_bytes,
+                "sha256_hash": uploaded_file.sha256_hash,
+            }
+
         persisted = False
         persistence_note: str | None = None
         if self.supabase.is_configured:
@@ -194,6 +216,7 @@ class ScanService:
                         "generated_at": now.isoformat(),
                     },
                     user_email=user.email,
+                    uploaded_file_row=file_row,
                 )
                 persisted = True
             except httpx.HTTPError:

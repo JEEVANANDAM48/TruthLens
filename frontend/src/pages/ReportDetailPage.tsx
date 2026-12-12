@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, FileSearch, Info, ThumbsDown, ThumbsUp } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  FileSearch,
+  Info,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { truthlensApi } from '../lib/api';
 import type { TrustReport } from '../types/truthlens';
@@ -111,9 +119,20 @@ export function ReportDetailPage() {
     );
   }
 
+  const handleDownloadJson = () => {
+    if (!report) return;
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `truthlens-report-${report.scan_id}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/app/history"
           className="inline-flex items-center gap-1.5 text-xs text-[#64748B] hover:text-[#172033]"
@@ -121,9 +140,15 @@ export function ReportDetailPage() {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to history
         </Link>
-        <Link to="/app/analyze" className="text-xs font-medium text-[#2563EB] hover:underline">
-          Run another analysis
-        </Link>
+        <div className="flex items-center gap-3">
+          <Button variant="secondary" size="sm" onClick={handleDownloadJson}>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Download report
+          </Button>
+          <Link to="/app/analyze" className="text-xs font-medium text-[#2563EB] hover:underline">
+            Run another analysis
+          </Link>
+        </div>
       </div>
 
       {report.persistence_note ? (

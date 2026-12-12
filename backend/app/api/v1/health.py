@@ -11,8 +11,10 @@ from app.schemas.health import EngineCapability, HealthResponse
 router = APIRouter(tags=["System & Health"])
 
 
-def get_engine_registry() -> EngineRegistry:
-    return build_default_registry()
+def get_engine_registry(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> EngineRegistry:
+    return build_default_registry(settings=settings)
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -39,5 +41,5 @@ async def health_check(
 async def list_engines(
     registry: Annotated[EngineRegistry, Depends(get_engine_registry)],
 ) -> list[EngineCapability]:
-    """Return all registered detection engines and their honest implementation status."""
+    """Return all registered detection engines and their live readiness."""
     return registry.list_capabilities()

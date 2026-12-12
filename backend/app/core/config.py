@@ -55,6 +55,27 @@ class Settings(BaseSettings):
     max_audio_bytes: int = 25 * 1024 * 1024
     max_video_bytes: int = 100 * 1024 * 1024
 
+    # AI Inference configuration
+    inference_mode: Literal["auto", "local", "huggingface_api"] = Field(
+        default="auto",
+        validation_alias="TRUTHLENS_INFERENCE_MODE",
+    )
+    hf_api_token: str = Field(default="", validation_alias="HF_API_TOKEN")
+    image_model_id: str = Field(
+        default="prithivMLmods/Deep-Fake-Detector-v2-Model",
+        validation_alias="TRUTHLENS_IMAGE_MODEL_ID",
+    )
+    audio_model_id: str = Field(
+        default="MelodyMachine/Deepfake-audio-detection-V2",
+        validation_alias="TRUTHLENS_AUDIO_MODEL_ID",
+    )
+    inference_timeout_seconds: float = Field(
+        default=45.0,
+        ge=5.0,
+        le=300.0,
+        validation_alias="TRUTHLENS_INFERENCE_TIMEOUT_SECONDS",
+    )
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | list[str]) -> list[str]:

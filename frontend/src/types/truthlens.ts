@@ -98,6 +98,24 @@ export interface ScanHistoryItem {
   overall_risk_score?: number | null;
 }
 
+export interface AsyncJobSubmission {
+  analysis_id: string;
+  job_id: string;
+  analysis_type: ScanCategory;
+  processing_status: ScanStatus;
+  message: string;
+}
+
+export interface JobStatusResponse {
+  analysis_id: string;
+  job_id: string;
+  analysis_type: ScanCategory;
+  processing_status: ScanStatus;
+  progress_message: string;
+  error_message?: string | null;
+  report?: TrustReport | null;
+}
+
 export interface ProfilePreferences {
   id: string;
   email: string | null;

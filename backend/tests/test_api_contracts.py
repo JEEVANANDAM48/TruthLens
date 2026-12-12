@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
@@ -38,7 +39,21 @@ def test_protected_endpoints_require_authentication() -> None:
     assert client.get("/api/v1/profile").status_code == 401
 
 
-def test_analyze_text_returns_real_scam_report_and_guards_work() -> None:
+def test_analyze_text_returns_real_scam_report_and_guards_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+
+    from PIL import Image
+
+    from app.engines import image_deepfake_engine
+
+    async def fake_img_infer(self, raw_bytes: bytes):
+        _ = (self, raw_bytes)
+        return 0.18, 0.82, None
+
+    monkeypatch.setattr(image_deepfake_engine.ImageDeepfakeEngine, "_run_inference", fake_img_infer)
+
     settings = _test_settings()
     app.dependency_overrides[get_settings] = lambda: settings
     try:
@@ -93,13 +108,16 @@ def test_analyze_text_returns_real_scam_report_and_guards_work() -> None:
         )
         assert bad_img.status_code == 400
 
-        # Valid PNG passes validation and returns honest 501 unavailability notice
+        # Valid PNG runs image pipeline and returns 200 TrustReport
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64), color=(10, 80, 160)).save(buf, format="PNG")
         good_img = client.post(
             "/api/v1/analyze/image",
             headers=headers,
-            files={"file": ("sample.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, "image/png")},
+            files={"file": ("sample.png", buf.getvalue(), "image/png")},
         )
-        assert good_img.status_code == 501
-        assert good_img.json()["detail"]["detected_mime"] == "image/png"
+        assert good_img.status_code == 200
+        assert good_img.json()["analysis_type"] == "image"
+        assert good_img.json()["classification"] == "low"
     finally:
         app.dependency_overrides.clear()

@@ -25,7 +25,7 @@ function renderAt(route: string) {
   );
 }
 
-describe('TruthLens Light Redesign', () => {
+describe('TruthLens Full MVP UI', () => {
   it('renders the clean light landing page with required headline and CTAs', () => {
     renderAt('/');
     expect(screen.getByRole('heading', { name: /Know What You Can Trust\./i })).toBeInTheDocument();
@@ -47,15 +47,30 @@ describe('TruthLens Light Redesign', () => {
     ).toBeInTheDocument();
   });
 
-  it('validates New Analysis inputs across categories', () => {
+  it('activates Image, Video, Audio, Message, and Website/URL on New Analysis with file & input validation', () => {
     renderAt('/app/analyze');
     expect(screen.getByRole('heading', { name: /New Analysis/i })).toBeInTheDocument();
-    expect(screen.getByText(/Choose what you want to check\./i)).toBeInTheDocument();
+    expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
 
+    // Image upload validation (reject unsupported extension)
+    const fileInput = document.querySelector('#fileInput') as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
+    const badFile = new File(['hello'], 'script.exe', { type: 'application/octet-stream' });
+    fireEvent.change(fileInput, { target: { files: [badFile] } });
+    expect(screen.getByText(/Unsupported file format/i)).toBeInTheDocument();
+
+    // Video & Audio selectable and active
+    fireEvent.click(screen.getByRole('tab', { name: /^Video$/i }));
+    expect(screen.getByText('Video check')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Audio$/i }));
+    expect(screen.getByText('Audio check')).toBeInTheDocument();
+
+    // Message validation
     fireEvent.click(screen.getByRole('tab', { name: /^Message$/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Analyze$/i }));
     expect(screen.getByText(/Please paste at least 10 characters/i)).toBeInTheDocument();
 
+    // URL validation
     fireEvent.click(screen.getByRole('tab', { name: /Website \/ URL/i }));
     fireEvent.change(screen.getByLabelText(/Enter a website address/i), {
       target: { value: 'ftp://invalid.example' },
@@ -64,12 +79,9 @@ describe('TruthLens Light Redesign', () => {
     expect(
       screen.getByText(/Only http:\/\/ and https:\/\/ addresses are supported/i),
     ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /Image/i }));
-    expect(screen.getByText(/Detection unavailable/i)).toBeInTheDocument();
   });
 
-  it('keeps technical details collapsed by default on reports and reveals Model confidence when expanded', () => {
+  it('renders downloadable report and collapses technical details by default', () => {
     renderAt('/app/reports/specimen-demo');
     expect(screen.getByText('Risk score')).toBeInTheDocument();
     expect(screen.queryByText('Engine results')).not.toBeInTheDocument();

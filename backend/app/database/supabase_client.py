@@ -64,8 +64,9 @@ class SupabaseServiceClient:
         evidence_rows: list[dict[str, Any]],
         report_row: dict[str, Any],
         user_email: str | None,
+        uploaded_file_row: dict[str, Any] | None = None,
     ) -> None:
-        """Persist scan, detection results, evidence items, and trust report."""
+        """Persist scan, file metadata, detection results, evidence items, and trust report."""
         if not self.is_configured:
             raise RuntimeError("Supabase service role key is not configured.")
 
@@ -78,6 +79,14 @@ class SupabaseServiceClient:
                 json=scan_row,
             )
             r_scan.raise_for_status()
+
+            if uploaded_file_row is not None:
+                r_file = await client.post(
+                    f"{self._url}/rest/v1/uploaded_files",
+                    headers=self._headers(prefer="return=minimal"),
+                    json=uploaded_file_row,
+                )
+                r_file.raise_for_status()
 
             if engine_rows:
                 r_det = await client.post(

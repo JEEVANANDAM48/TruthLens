@@ -1,6 +1,8 @@
 import type {
+  AsyncJobSubmission,
   EngineCapability,
   HealthStatus,
+  JobStatusResponse,
   ProfilePreferences,
   ScanHistoryItem,
   TrustReport,
@@ -106,18 +108,70 @@ export const truthlensApi = {
       },
       token,
     ),
-  analyzeMedia: (category: 'image' | 'video' | 'audio', file: File, token: string) => {
-    const form = new FormData();
-    form.append('file', file);
-    return requestJson<unknown>(
-      `/api/v1/analyze/${category}`,
-      {
-        method: 'POST',
-        body: form,
-      },
+  analyzeMediaWithProgress: (
+    category: 'image' | 'video' | 'audio',
+    file: File,
+    token: string,
+    onProgress: (percent: number) => void,
+  ): Promise<
+    | { kind: 'report'; data: TrustReport }
+    | { kind: 'job'; data: AsyncJobSubmission }
+  > =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE}/api/v1/analyze/${category}`);
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable && evt.total > 0) {
+          onProgress(Math.round((evt.loaded / evt.total) * 100));
+        }
+      };
+
+      xhr.onload = () => {
+        let parsed: unknown = null;
+        try {
+          parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          parsed = xhr.responseText;
+        }
+        if (xhr.status === 202) {
+          onProgress(100);
+          resolve({ kind: 'job', data: parsed as AsyncJobSubmission });
+          return;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress(100);
+          resolve({ kind: 'report', data: parsed as TrustReport });
+          return;
+        }
+        const detail =
+          typeof parsed === 'object' && parsed !== null && 'detail' in parsed
+            ? (parsed as { detail: unknown }).detail
+            : parsed;
+        const msg =
+          typeof detail === 'string'
+            ? detail
+            : typeof detail === 'object' && detail !== null && 'message' in detail
+              ? String((detail as { message: unknown }).message)
+              : `Upload failed with status ${xhr.status}`;
+        reject(new ApiError(msg, xhr.status, detail));
+      };
+
+      xhr.onerror = () => {
+        reject(new ApiError('Network error while uploading media to backend.', 0));
+      };
+
+      const form = new FormData();
+      form.append('file', file);
+      xhr.send(form);
+    }),
+  getJobStatus: (jobId: string, token: string) =>
+    requestJson<JobStatusResponse>(
+      `/api/v1/jobs/${encodeURIComponent(jobId)}`,
+      { method: 'GET' },
       token,
-    );
-  },
+    ),
   submitFeedback: (
     payload: {
       scan_id: string;

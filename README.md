@@ -38,11 +38,14 @@ TruthLens provides a clean, light-first verification workspace backed by a FastA
 
 ## Implemented Features
 
-- **Message Scam Detection (Active MVP):** Deterministic rule-based baseline (`text-scam-rule-baseline`) inspecting urgency coercion, credential/OTP harvesting, payment lures (gift cards, crypto, wire transfers), brand/authority impersonation, and embedded links.
-- **URL Structural & SSRF-Safe Analysis (Active MVP):** Validates public URLs (`url-structural-inspector`), resolves DNS to block loopback/RFC1918/link-local/metadata IPs, detects punycode (`xn--`), IP literals, lookalike brand domains, and safely probes bounded redirects (`max_redirects=3`).
-- **Trust Fusion Engine:** Synthesizes engine outputs, prevents double-counting correlated detectors, scales confidence by engine coverage, and outputs `low`, `moderate`, `high`, `critical`, or `inconclusive`.
-- **Upload Security Guardrails:** Validates Image, Video, and Audio uploads via extension allowlists, size limits, SHA-256 hashing, and binary magic-byte inspection (automated deepfake inference for media is currently unavailable and labeled honestly).
-- **Authentication & History:** Supabase Auth (`Sign in`, `Sign up`, `Password reset`), protected workspace routes, History search/filter/sort/delete, Report Viewer with feedback, Threat Intelligence reference guide, and Settings.
+- **Image Deepfake & Manipulation Detection (Active):** Runs the pretrained Vision Transformer [`prithivMLmods/Deep-Fake-Detector-v2-Model`](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model) (Apache-2.0) alongside Pillow dimension/integrity checks and EXIF/AI-generator metadata inspection.
+- **Video Keyframe Analysis (Active):** Validates MP4/WebM/MOV duration and dimensions, safely extracts evenly spaced keyframes via OpenCV, aggregates frame-level ViT findings with timestamps, and runs longer files as async background jobs (`/api/v1/jobs/{id}`).
+- **Synthetic Voice & Audio Detection (Active):** Decodes WAV/MP3/M4A/WebM/OGG/FLAC safely via `soundfile` and bundled `ffmpeg` (`imageio-ffmpeg`), then runs [`MelodyMachine/Deepfake-audio-detection-V2`](https://huggingface.co/MelodyMachine/Deepfake-audio-detection-V2) (Apache-2.0, Wav2Vec2) on 16 kHz mono waveforms without conflating spoken words with synthetic voice.
+- **Message Scam Detection (Active):** Deterministic rule-based baseline (`text-scam-rule-baseline`) inspecting urgency coercion, credential/OTP harvesting, payment lures, brand/authority impersonation, and embedded links.
+- **URL Structural & SSRF-Safe Analysis (Active):** Validates public URLs (`url-structural-inspector`), resolves DNS to block loopback/RFC1918/link-local/metadata IPs, detects punycode (`xn--`), IP literals, lookalike brand domains, and safely probes bounded redirects (`max_redirects=3`).
+- **Modular Analysis Services & Shared Schema:** `ImageAnalysisService`, `VideoAnalysisService`, and `AudioAnalysisService` share a unified contract (`analysis_id`, `analysis_type`, `classification`, `risk_score`, `model_confidence`, `model_name`, `evidence`, `recommendations`, `limitations`, `processing_status`).
+- **Trust Fusion Engine:** Synthesizes engine outputs, prevents double-counting correlated detectors, separates Risk Score (`0–100`) from Model Confidence (`0–100%`), and outputs `inconclusive` when evidence is ambiguous or insufficient.
+- **Authentication, History & Export:** Supabase Auth (`Sign in`, `Sign up`, `Password reset`), drag-and-drop upload with live progress bars, History search/filter/sort/delete, Report Viewer with JSON export & feedback, Threat Intelligence reference guide, and Settings.
 - **Chrome Extension Scaffold (`extension/`):** WXT + React Manifest V3 extension using minimal permissions (`activeTab`, `contextMenus`, `storage`).
 
 ---
@@ -52,7 +55,7 @@ TruthLens provides a clean, light-first verification workspace backed by a FastA
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 18, TypeScript 5.7, Vite 6, Tailwind CSS 3.4, React Router 7, TanStack Query 5, React Hook Form, Zod, Lucide React |
-| **Backend** | Python 3.13, FastAPI, Pydantic v2, Uvicorn, HTTPX, PyJWT (`[crypto]`), `python-multipart` |
+| **Backend** | Python 3.13, FastAPI, Pydantic v2, Uvicorn, HTTPX, PyJWT (`[crypto]`), `torch` (CPU), `transformers`, `opencv-python-headless`, `imageio-ffmpeg`, `soundfile`, `scipy`, `pillow` |
 | **Database & Auth** | Supabase PostgreSQL (7 tables + RLS), Supabase Auth (JWKS `ES256`), Private Supabase Storage |
 | **Extension** | WXT 0.19, React 18, TypeScript, Chrome Manifest V3 |
 | **Testing & Lint** | Pytest, Ruff, Vitest, React Testing Library, `tsc` |
@@ -185,9 +188,10 @@ npm run dev
 | `GET` | `/api/v1/engines` | Public | Registered engines, model identifiers, and limitations |
 | `POST` | `/api/v1/analyze/text` | Bearer JWT | Runs message scam baseline + Trust Fusion |
 | `POST` | `/api/v1/analyze/url` | Bearer JWT | Runs SSRF-safe URL structural/transport inspection + Trust Fusion |
-| `POST` | `/api/v1/analyze/image` | Bearer JWT | Validates magic bytes/size/SHA-256; reports detection unavailable (`501`) |
-| `POST` | `/api/v1/analyze/video` | Bearer JWT | Validates video upload; reports detection unavailable (`501`) |
-| `POST` | `/api/v1/analyze/audio` | Bearer JWT | Validates audio upload; reports detection unavailable (`501`) |
+| `POST` | `/api/v1/analyze/image` | Bearer JWT | Validates magic bytes/dimensions and runs ViT deepfake detection |
+| `POST` | `/api/v1/analyze/video` | Bearer JWT | Validates video, extracts keyframes, runs ViT aggregation (sync or `202` async job) |
+| `POST` | `/api/v1/analyze/audio` | Bearer JWT | Decodes WAV/MP3/M4A/WebM and runs Wav2Vec2 detection (sync or `202` async job) |
+| `GET` | `/api/v1/jobs/{id}` | Bearer JWT | Polls background video/audio analysis job status and finished report |
 | `GET` | `/api/v1/history` | Bearer JWT | Lists authenticated user's saved scans |
 | `DELETE` | `/api/v1/history/{scan_id}` | Bearer JWT | Deletes an authenticated user's scan |
 | `GET` | `/api/v1/reports/{report_id}` | Bearer JWT | Fetches full Trust Report, engine results, and evidence |
@@ -260,8 +264,8 @@ Production blueprints are included in [`frontend/vercel.json`](frontend/vercel.j
 
 ## Limitations & Future Scope
 
-- **Current Limitations:** Message analysis uses a transparent rule-based baseline (not a trained transformer model); external commercial URL threat feeds require optional API configuration; automated image, video, and audio deepfake inference pipelines are unavailable in this MVP release.
-- **Future Scope:** Trained transformer NLP scam classifier, external WHOIS/Safe Browsing threat feeds, vision-based manipulation & C2PA provenance inspection, async Celery/Redis video & audio pipelines, and full browser-extension API token integration.
+- **Current Limitations:** Message analysis uses a transparent rule-based baseline (not a trained transformer model); video analysis inspects sampled keyframes without temporal lip-sync modeling; heavy social-media recompression or short clips (< 1s audio) reduce model certainty; external commercial URL threat feeds require optional API keys; free-tier hosts with 512 MB RAM should configure `TRUTHLENS_INFERENCE_MODE=huggingface_api` with `HF_API_TOKEN` instead of loading PyTorch weights in-process.
+- **Future Scope:** Trained transformer NLP scam classifier, external WHOIS/Safe Browsing threat feeds, dedicated temporal video lip-sync models & C2PA provenance verification, Redis/Celery distributed workers, and full Chrome extension API token authentication.
 
 ---
 

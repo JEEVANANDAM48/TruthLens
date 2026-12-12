@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from app.schemas.common import (
     EngineStatus,
@@ -54,3 +54,64 @@ class TrustReportSchema(BaseModel):
     generated_at: datetime
     persisted: bool = False
     persistence_note: str | None = None
+
+    # Shared unified analysis response aliases
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def analysis_id(self) -> str:
+        return self.scan_id
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def analysis_type(self) -> ScanCategory:
+        return self.category
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def classification(self) -> RiskLevel:
+        return self.risk_level
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def risk_score(self) -> float | None:
+        return self.overall_risk_score
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def model_name(self) -> str:
+        if self.engine_results:
+            return self.engine_results[0].model_name
+        return "truthlens:fusion"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def evidence(self) -> list[EvidenceItemSchema]:
+        return self.evidence_items
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def recommendations(self) -> list[str]:
+        return self.recommended_actions
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def processing_status(self) -> ScanStatus:
+        return self.status
+
+
+class AsyncJobSubmissionResponse(BaseModel):
+    analysis_id: str
+    job_id: str
+    analysis_type: ScanCategory
+    processing_status: ScanStatus
+    message: str
+
+
+class JobStatusResponse(BaseModel):
+    analysis_id: str
+    job_id: str
+    analysis_type: ScanCategory
+    processing_status: ScanStatus
+    progress_message: str
+    error_message: str | None = None
+    report: TrustReportSchema | None = None
